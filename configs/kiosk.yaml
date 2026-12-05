@@ -1,0 +1,105 @@
+# All paths/thresholds/hyper-parameters live here (C10). Override any key with:
+#   --set paths.lfw_dir=/kaggle/input/lfw/lfw pad.cnn.epochs=6
+seed: 42
+
+paths:
+  lfw_dir: data/lfw/lfw                      # <Name>/<Name>_0001.jpg
+  lfw_pairs: data/lfw/pairs.txt              # official View 2 pairs.txt (Kaggle pairs.csv also accepted)
+  lfw_attributes: data/lfw/lfw_attributes.txt
+  celeba_spoof_root: data/CelebA_Spoof       # contains Data/ and metas/intra_test/
+  lcc_fasd_root: data/LCC_FASD
+  cache_dir: cache
+  splits_dir: splits
+  models_dir: models
+  results_dir: results
+  outputs_dir: outputs
+
+compute:
+  device: auto            # auto | cpu | cuda
+  num_workers: 4
+  cpu_threads: 4
+
+detection:
+  default: yunet
+  score_threshold: 0.6
+  nms_threshold: 0.3
+  max_side: 640
+  compare: [haar, hog, yunet]   # F1 (hog needs optional `dlib`)
+  compare_n_images: 500
+
+alignment:
+  enabled: true
+  size: 112
+
+embedding:
+  model: buffalo_s              # w600k_mbf (fast, CPU-friendly)
+  ablation_models: [buffalo_l]  # w600k_r50
+  flip_test: true
+  batch_size: 64
+
+verification:
+  far_targets: [0.01, 0.001]
+  kiosk_far: 0.001              # operating point used by the demo
+
+openset:
+  far: 0.01
+
+attributes:
+  slices:
+    eyeglasses: Eyeglasses
+    hat: Wearing Hat
+    harsh_lighting: Harsh Lighting
+  threshold: 0.0                # attribute present if Kumar score > threshold
+  gap_flag_pp: 3.0
+
+celeba_spoof:
+  n_train: 30000
+  n_test: 10000
+  val_subject_frac: 0.1         # validation = held-out TRAIN subjects
+  max_per_subject: 24
+  exclude_train_types: []       # e.g. [3] to hold out "A4" spoofs for the viva
+  n_train_extra: 0              # v2: extra TRAINING images from unused train subjects (val/test untouched)
+
+lcc_fasd:
+  subsets: [LCC_FASD_training, LCC_FASD_development, LCC_FASD_evaluation]
+  max_images: null
+
+pad:
+  crop_scale: 1.5               # context around the face box (bezels, paper edges)
+  crop_size: 224
+  cues: [cnn]                  # kiosk default: CNN-only liveness (deployed system, lowest validation EER)
+  threshold_rule: eer           # eer | bpcer
+  bpcer_target: 0.05
+  lbp: {P: 8, radii: [1, 2], size: 64, C: 0.5}
+  fft: {size: 128, n_bins: 32, C: 1.0}
+  cnn:
+    backbone: mobilenet_v3_large   # mobilenet_v3_small | resnet18
+    input_size: 224
+    epochs: 8
+    batch_size: 128
+    lr: 3.0e-4
+    weight_decay: 1.0e-4
+    max_gpu_minutes: 80            # hard stop, keeps us inside the 1.5 GPU-h budget
+    amp: true
+    balance_types: false           # v2: sample every spoof type equally often (live = half of each batch)
+    tta_flip: false                # v2: average the score of the crop and its mirror image
+
+latency:
+  n_runs: 200
+  warmup: 20
+  frame_size: [640, 480]
+  gallery_size: 100
+
+errors:
+  n_per_group: 6
+
+demo:
+  embedding_model: null         # null -> embedding.model
+  match_threshold: auto         # auto -> results/verification_thresholds.json @ kiosk_far
+  session_only: true            # nothing persists after the session
+  require_liveness_on_enroll: true
+  checkin_cooldown_s: 60
+  gallery_path: outputs/gallery.enc   # only used when session_only=false (CLI)
+  log_path: outputs/events.csv
+  host: 127.0.0.1
+  port: 7860
