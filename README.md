@@ -261,3 +261,38 @@ set in the config (`paths.lfw_dir`). Result: **pending — measured on laptop CP
 | PAD CNN v2 | Kaggle Tesla T4 | 27.8 GPU-min (60,001 images, 8 epochs) — `results/compute_log.json` |
 | Classical cues (LBP / FFT) | CPU | trained on CPU, no GPU time |
 | Face embedding (ArcFace) | — | pretrained, not trained (0 GPU-h) |
+
+## 12. Kiosk demo — sound and visual feedback
+
+```bash
+python demo.py --config configs/kiosk.yaml   # CNN-only liveness (deployed system), http://127.0.0.1:7860
+```
+
+The webcam tab gives live feedback while a person uses the kiosk. This is a
+**demo-only** layer (`src/fvpad/kiosk_ui.py`): it consumes the pipeline's own
+scores, changes no threshold, and does not affect any reported number (A1–A6).
+
+* **Smoothing:** the liveness decision uses the mean attack score of the last
+  `demo.smoothing_frames` frames (default 5) of the same presence; before the
+  buffer fills, the state is "scanning". If no face is seen for
+  `demo.reset_after_s` (default 1 s) the buffer resets. A spoof decision
+  always wins over identity.
+* **Banner and box colours:** green = ✅ Verified, red = ❌ Spoof detected,
+  yellow = ⚠️ Unknown person, blue = 🔍 Scanning…, grey/no face = "Place your
+  face inside the oval". Step lights show Detection → Liveness → Verification
+  (grey = not reached, green = passed, red = failed), and two bars show
+  Liveness (1 − smoothed attack score) and Similarity, each with its
+  threshold marker.
+* **Sounds** (synthesised in the browser with the Web Audio API — no audio
+  files): a soft ding when a face first appears (≥ `demo.ding_cooldown_s`
+  apart), an ascending two-tone for verified, a low buzzer for spoof, a
+  descending two-tone for unknown, and one soft prompt tone after
+  `demo.prompt_after_s` with no face. One sound per state change. Use the
+  **Sound On/Off** toggle — click it once so the browser allows audio.
+* **Settings** live under `demo:` in `configs/kiosk.yaml`; every key has a
+  default in code, so `python demo.py` (default.yaml) works unchanged.
+
+**Try it by hand:** (1) enrol yourself in the Enrol tab, (2) look at the
+camera → green banner, "Verified" sound, check-in logged, (3) hold your own
+photo up on a phone → red banner, buzzer, spoof logged, (4) a person who is
+not enrolled → yellow banner, warning tone, unknown logged.
