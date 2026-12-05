@@ -1,0 +1,11 @@
+data/
+cache/
+models/
+outputs/
+__pycache__/
+*.pt
+*.onnx
+*.joblib
+*.npz
+*.npy
+.ipynb_checkpoints/
