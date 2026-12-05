@@ -1,0 +1,18 @@
+{
+  "n_gallery": 1680,
+  "n_known_probes": 7484,
+  "n_unknown_probes": 4069,
+  "rank1_closed_set": 0.9935863174772849,
+  "oracle": {
+    "threshold": 0.34661477804183966,
+    "dir": 0.9826296098343132,
+    "far": 0.010076185795035636
+  },
+  "held_out": {
+    "threshold": 0.34698686003685003,
+    "dir": 0.9826296098343132,
+    "far": 0.008353808353808353
+  },
+  "A2_pass_oracle": true,
+  "A2_pass_held_out": true
+}

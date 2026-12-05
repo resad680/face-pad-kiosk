@@ -1,0 +1,30 @@
+{
+  "eyeglasses": {
+    "attribute": "Eyeglasses",
+    "n_in": 1500,
+    "n_out": 4447,
+    "acc_in": 0.9953333333333333,
+    "acc_out": 0.9957274567123904,
+    "gap_pp": 0.03941233790570875,
+    "needs_analysis": false
+  },
+  "hat": {
+    "attribute": "Wearing Hat",
+    "n_in": 1503,
+    "n_out": 4444,
+    "acc_in": 0.9966733200266135,
+    "acc_out": 0.9952745274527453,
+    "gap_pp": -0.13987925738682128,
+    "needs_analysis": false
+  },
+  "harsh_lighting": {
+    "attribute": "Harsh Lighting",
+    "n_in": 3091,
+    "n_out": 2856,
+    "acc_in": 0.9970883209317373,
+    "acc_out": 0.9940476190476191,
+    "gap_pp": -0.3040701884118202,
+    "needs_analysis": false
+  },
+  "overall_accuracy": 0.9953333333333333
+}

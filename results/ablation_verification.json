@@ -1,0 +1,42 @@
+[
+  {
+    "model": "buffalo_s",
+    "alignment": true,
+    "flip_test": true,
+    "accuracy": 0.9953333333333333,
+    "acc_std": 0.0031446603773522116,
+    "tar@far=1%": 0.9953333333333333
+  },
+  {
+    "model": "buffalo_s",
+    "alignment": true,
+    "flip_test": false,
+    "accuracy": 0.9953333333333333,
+    "acc_std": 0.0029627314724385246,
+    "tar@far=1%": 0.9956666666666667
+  },
+  {
+    "model": "buffalo_s",
+    "alignment": false,
+    "flip_test": true,
+    "accuracy": 0.9600000000000002,
+    "acc_std": 0.008130873945100337,
+    "tar@far=1%": 0.913
+  },
+  {
+    "model": "buffalo_s",
+    "alignment": false,
+    "flip_test": false,
+    "accuracy": 0.9570000000000001,
+    "acc_std": 0.0069442222186665665,
+    "tar@far=1%": 0.9013333333333333
+  },
+  {
+    "model": "buffalo_l",
+    "alignment": true,
+    "flip_test": true,
+    "accuracy": 0.9981666666666665,
+    "acc_std": 0.0017400510848184162,
+    "tar@far=1%": 0.998
+  }
+]

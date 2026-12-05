@@ -1,0 +1,58 @@
+{
+  "hardware": {
+    "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "cpu_count": 4,
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "Tesla T4"
+  },
+  "haar": {
+    "lfw": {
+      "n": 500,
+      "detection_rate": 0.982,
+      "mean_ms": 21.375367006023225,
+      "p95_ms": 26.487049699653653,
+      "fps_from_mean": 46.782822475900254
+    },
+    "celeba_spoof": {
+      "n": 500,
+      "detection_rate": 0.87,
+      "mean_ms": 62.728756845990574,
+      "p95_ms": 107.12496534997625,
+      "fps_from_mean": 15.941651808199621
+    }
+  },
+  "hog": {
+    "lfw": {
+      "n": 500,
+      "detection_rate": 0.99,
+      "mean_ms": 10.547644484018747,
+      "p95_ms": 12.038698899914378,
+      "fps_from_mean": 94.80789777425178
+    },
+    "celeba_spoof": {
+      "n": 500,
+      "detection_rate": 0.874,
+      "mean_ms": 35.543279428011374,
+      "p95_ms": 50.4077905496615,
+      "fps_from_mean": 28.1347139626038
+    }
+  },
+  "yunet": {
+    "lfw": {
+      "n": 500,
+      "detection_rate": 1.0,
+      "mean_ms": 4.135680629995477,
+      "p95_ms": 4.8411740004212325,
+      "fps_from_mean": 241.79816805658265
+    },
+    "celeba_spoof": {
+      "n": 500,
+      "detection_rate": 0.994,
+      "mean_ms": 12.202303912021307,
+      "p95_ms": 18.96108864953021,
+      "fps_from_mean": 81.95173691870049
+    }
+  }
+}

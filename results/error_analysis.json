@@ -1,0 +1,58 @@
+{
+  "verification/hat": {
+    "count": 3,
+    "proposed_fix": "Quality gate on forehead occlusion; multi-image enrolment."
+  },
+  "verification/false_reject_other": {
+    "count": 7,
+    "proposed_fix": "Template update over time (ageing) and multi-image enrolment."
+  },
+  "verification/false_accept_other": {
+    "count": 3,
+    "proposed_fix": "Stricter kiosk operating point (FAR 0.1%) or second factor (ID card / PIN) for look-alikes."
+  },
+  "verification/eyeglasses": {
+    "count": 6,
+    "proposed_fix": "Enrol one image with and one without glasses; occlusion augmentation if fine-tuning."
+  },
+  "verification/harsh_lighting": {
+    "count": 3,
+    "proposed_fix": "Photometric normalisation / controlled kiosk lighting; illumination augmentation."
+  },
+  "verification/large_pose": {
+    "count": 6,
+    "proposed_fix": "Landmark-based pose quality gate at the kiosk (ask user to face the camera); multi-image enrolment."
+  },
+  "pad_celeba_test/missed_attack_pc": {
+    "count": 195,
+    "proposed_fix": "More samples of this attack type, frequency (moire) cue weight, hard-negative mining."
+  },
+  "pad_celeba_test/missed_attack_upper_body_mask": {
+    "count": 16,
+    "proposed_fix": "More samples of this attack type, frequency (moire) cue weight, hard-negative mining."
+  },
+  "pad_celeba_test/missed_attack_A4": {
+    "count": 11,
+    "proposed_fix": "More samples of this attack type, frequency (moire) cue weight, hard-negative mining."
+  },
+  "pad_celeba_test/missed_attack_face_mask": {
+    "count": 1,
+    "proposed_fix": "More samples of this attack type, frequency (moire) cue weight, hard-negative mining."
+  },
+  "pad_celeba_test/missed_attack_pad": {
+    "count": 2,
+    "proposed_fix": "More samples of this attack type, frequency (moire) cue weight, hard-negative mining."
+  },
+  "pad_celeba_test/rejected_live_illum0": {
+    "count": 245,
+    "proposed_fix": "Illumination augmentation; per-site threshold calibration on a small target validation set."
+  },
+  "pad_lcc/missed_attack": {
+    "count": 1081,
+    "proposed_fix": "Domain generalisation (style/colour augmentation, SSDG-style training); target-domain calibration."
+  },
+  "pad_lcc/rejected_live": {
+    "count": 782,
+    "proposed_fix": "Domain generalisation (style/colour augmentation, SSDG-style training); target-domain calibration."
+  }
+}

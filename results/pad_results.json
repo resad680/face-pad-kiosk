@@ -1,0 +1,494 @@
+{
+  "main_system": "cnn+fft+lbp",
+  "systems": {
+    "cnn": {
+      "celeba_spoof_test": {
+        "threshold": 0.000382129306672141,
+        "n_bona": 5474,
+        "n_attack": 4532,
+        "bpcer": 0.037449762513701135,
+        "apcer": 0.02846425419240953,
+        "apcer_max_pai": 0.2577962577962578,
+        "acer": 0.03295700835305533,
+        "acer_iso_max": 0.14762301015497947,
+        "apcer_per_type": {
+          "photo": {
+            "apcer": 0.0,
+            "n": 265
+          },
+          "poster": {
+            "apcer": 0.0,
+            "n": 178
+          },
+          "A4": {
+            "apcer": 0.0125,
+            "n": 320
+          },
+          "face_mask": {
+            "apcer": 0.0,
+            "n": 514
+          },
+          "upper_body_mask": {
+            "apcer": 0.0029585798816568047,
+            "n": 338
+          },
+          "region_mask": {
+            "apcer": 0.0,
+            "n": 657
+          },
+          "pc": {
+            "apcer": 0.2577962577962578,
+            "n": 481
+          },
+          "pad": {
+            "apcer": 0.0,
+            "n": 521
+          },
+          "phone": {
+            "apcer": 0.0,
+            "n": 681
+          },
+          "3d_mask": {
+            "apcer": 0.0,
+            "n": 577
+          }
+        }
+      },
+      "celeba_spoof_test_eer": 0.03209233346049575,
+      "lcc_fasd": {
+        "threshold": 0.000382129306672141,
+        "n_bona": 1942,
+        "n_attack": 16885,
+        "bpcer": 0.3290422245108136,
+        "apcer": 0.018004145691442108,
+        "apcer_max_pai": 0.018004145691442108,
+        "acer": 0.17352318510112785,
+        "acer_iso_max": 0.17352318510112785,
+        "apcer_per_type": {}
+      },
+      "lcc_fasd_oracle_eer_for_analysis_only": 0.13130395017851115,
+      "acer_drop_pp": 14.056617674807253
+    },
+    "fft": {
+      "celeba_spoof_test": {
+        "threshold": 0.728510660240621,
+        "n_bona": 5474,
+        "n_attack": 4532,
+        "bpcer": 0.027767628790646693,
+        "apcer": 0.8230361871138571,
+        "apcer_max_pai": 0.9438669438669439,
+        "acer": 0.42540190795225186,
+        "acer_iso_max": 0.4858172863287953,
+        "apcer_per_type": {
+          "photo": {
+            "apcer": 0.8075471698113208,
+            "n": 265
+          },
+          "poster": {
+            "apcer": 0.601123595505618,
+            "n": 178
+          },
+          "A4": {
+            "apcer": 0.65625,
+            "n": 320
+          },
+          "face_mask": {
+            "apcer": 0.7976653696498055,
+            "n": 514
+          },
+          "upper_body_mask": {
+            "apcer": 0.8905325443786982,
+            "n": 338
+          },
+          "region_mask": {
+            "apcer": 0.9299847792998478,
+            "n": 657
+          },
+          "pc": {
+            "apcer": 0.9438669438669439,
+            "n": 481
+          },
+          "pad": {
+            "apcer": 0.8714011516314779,
+            "n": 521
+          },
+          "phone": {
+            "apcer": 0.631424375917768,
+            "n": 681
+          },
+          "3d_mask": {
+            "apcer": 0.9341421143847487,
+            "n": 577
+          }
+        }
+      },
+      "celeba_spoof_test_eer": 0.3949635458773094,
+      "lcc_fasd": {
+        "threshold": 0.728510660240621,
+        "n_bona": 1942,
+        "n_attack": 16885,
+        "bpcer": 0.08650875386199794,
+        "apcer": 0.7625111045306485,
+        "apcer_max_pai": 0.7625111045306485,
+        "acer": 0.42450992919632324,
+        "acer_iso_max": 0.42450992919632324,
+        "apcer_per_type": {}
+      },
+      "lcc_fasd_oracle_eer_for_analysis_only": 0.39111430172058087,
+      "acer_drop_pp": -0.0891978755928613
+    },
+    "lbp": {
+      "celeba_spoof_test": {
+        "threshold": 0.5122161380994739,
+        "n_bona": 5474,
+        "n_attack": 4532,
+        "bpcer": 0.04567044208987943,
+        "apcer": 0.25485436893203883,
+        "apcer_max_pai": 0.656964656964657,
+        "acer": 0.15026240551095912,
+        "acer_iso_max": 0.35131754952726824,
+        "apcer_per_type": {
+          "photo": {
+            "apcer": 0.1018867924528302,
+            "n": 265
+          },
+          "poster": {
+            "apcer": 0.09550561797752809,
+            "n": 178
+          },
+          "A4": {
+            "apcer": 0.240625,
+            "n": 320
+          },
+          "face_mask": {
+            "apcer": 0.09727626459143969,
+            "n": 514
+          },
+          "upper_body_mask": {
+            "apcer": 0.2958579881656805,
+            "n": 338
+          },
+          "region_mask": {
+            "apcer": 0.15220700152207,
+            "n": 657
+          },
+          "pc": {
+            "apcer": 0.656964656964657,
+            "n": 481
+          },
+          "pad": {
+            "apcer": 0.30710172744721687,
+            "n": 521
+          },
+          "phone": {
+            "apcer": 0.19823788546255505,
+            "n": 681
+          },
+          "3d_mask": {
+            "apcer": 0.29982668977469673,
+            "n": 577
+          }
+        }
+      },
+      "celeba_spoof_test_eer": 0.12442732570982265,
+      "lcc_fasd": {
+        "threshold": 0.5122161380994739,
+        "n_bona": 1942,
+        "n_attack": 16885,
+        "bpcer": 0.35633367662203913,
+        "apcer": 0.4179449215279834,
+        "apcer_max_pai": 0.4179449215279834,
+        "acer": 0.38713929907501127,
+        "acer_iso_max": 0.38713929907501127,
+        "apcer_per_type": {}
+      },
+      "lcc_fasd_oracle_eer_for_analysis_only": 0.38838501927529995,
+      "acer_drop_pp": 23.687689356405215
+    },
+    "cnn+fft": {
+      "celeba_spoof_test": {
+        "threshold": 0.016715594950186666,
+        "n_bona": 5474,
+        "n_attack": 4532,
+        "bpcer": 0.015527950310559006,
+        "apcer": 0.0708296557811121,
+        "apcer_max_pai": 0.525987525987526,
+        "acer": 0.04317880304583555,
+        "acer_iso_max": 0.27075773814904247,
+        "apcer_per_type": {
+          "photo": {
+            "apcer": 0.0,
+            "n": 265
+          },
+          "poster": {
+            "apcer": 0.033707865168539325,
+            "n": 178
+          },
+          "A4": {
+            "apcer": 0.1,
+            "n": 320
+          },
+          "face_mask": {
+            "apcer": 0.0,
+            "n": 514
+          },
+          "upper_body_mask": {
+            "apcer": 0.07692307692307693,
+            "n": 338
+          },
+          "region_mask": {
+            "apcer": 0.0,
+            "n": 657
+          },
+          "pc": {
+            "apcer": 0.525987525987526,
+            "n": 481
+          },
+          "pad": {
+            "apcer": 0.005758157389635317,
+            "n": 521
+          },
+          "phone": {
+            "apcer": 0.0,
+            "n": 681
+          },
+          "3d_mask": {
+            "apcer": 0.0017331022530329288,
+            "n": 577
+          }
+        }
+      },
+      "celeba_spoof_test_eer": 0.05762456945631776,
+      "lcc_fasd": {
+        "threshold": 0.016715594950186666,
+        "n_bona": 1942,
+        "n_attack": 16885,
+        "bpcer": 0.184346035015448,
+        "apcer": 0.0795380515250222,
+        "apcer_max_pai": 0.0795380515250222,
+        "acer": 0.1319420432702351,
+        "acer_iso_max": 0.1319420432702351,
+        "apcer_per_type": {}
+      },
+      "lcc_fasd_oracle_eer_for_analysis_only": 0.13170947711650907,
+      "acer_drop_pp": 8.876324022439954
+    },
+    "cnn+lbp": {
+      "celeba_spoof_test": {
+        "threshold": 0.04172642375759394,
+        "n_bona": 5474,
+        "n_attack": 4532,
+        "bpcer": 0.043843624406284254,
+        "apcer": 0.04942630185348632,
+        "apcer_max_pai": 0.3991683991683992,
+        "acer": 0.046634963129885285,
+        "acer_iso_max": 0.22150601178734172,
+        "apcer_per_type": {
+          "photo": {
+            "apcer": 0.0,
+            "n": 265
+          },
+          "poster": {
+            "apcer": 0.0,
+            "n": 178
+          },
+          "A4": {
+            "apcer": 0.034375,
+            "n": 320
+          },
+          "face_mask": {
+            "apcer": 0.0019455252918287938,
+            "n": 514
+          },
+          "upper_body_mask": {
+            "apcer": 0.05325443786982249,
+            "n": 338
+          },
+          "region_mask": {
+            "apcer": 0.0,
+            "n": 657
+          },
+          "pc": {
+            "apcer": 0.3991683991683992,
+            "n": 481
+          },
+          "pad": {
+            "apcer": 0.003838771593090211,
+            "n": 521
+          },
+          "phone": {
+            "apcer": 0.0,
+            "n": 681
+          },
+          "3d_mask": {
+            "apcer": 0.0,
+            "n": 577
+          }
+        }
+      },
+      "celeba_spoof_test_eer": 0.047872176615379236,
+      "lcc_fasd": {
+        "threshold": 0.04172642375759394,
+        "n_bona": 1942,
+        "n_attack": 16885,
+        "bpcer": 0.3867147270854789,
+        "apcer": 0.06721942552561445,
+        "apcer_max_pai": 0.06721942552561445,
+        "acer": 0.22696707630554666,
+        "acer_iso_max": 0.22696707630554666,
+        "apcer_per_type": {}
+      },
+      "lcc_fasd_oracle_eer_for_analysis_only": 0.14469041041247402,
+      "acer_drop_pp": 18.03321131756614
+    },
+    "fft+lbp": {
+      "celeba_spoof_test": {
+        "threshold": 0.7646648704432886,
+        "n_bona": 5474,
+        "n_attack": 4532,
+        "bpcer": 0.04567044208987943,
+        "apcer": 0.2517652250661959,
+        "apcer_max_pai": 0.6611226611226612,
+        "acer": 0.14871783357803767,
+        "acer_iso_max": 0.3533965516062703,
+        "apcer_per_type": {
+          "photo": {
+            "apcer": 0.09811320754716982,
+            "n": 265
+          },
+          "poster": {
+            "apcer": 0.10674157303370786,
+            "n": 178
+          },
+          "A4": {
+            "apcer": 0.240625,
+            "n": 320
+          },
+          "face_mask": {
+            "apcer": 0.0933852140077821,
+            "n": 514
+          },
+          "upper_body_mask": {
+            "apcer": 0.2988165680473373,
+            "n": 338
+          },
+          "region_mask": {
+            "apcer": 0.1445966514459665,
+            "n": 657
+          },
+          "pc": {
+            "apcer": 0.6611226611226612,
+            "n": 481
+          },
+          "pad": {
+            "apcer": 0.30134357005758156,
+            "n": 521
+          },
+          "phone": {
+            "apcer": 0.18208516886930984,
+            "n": 681
+          },
+          "3d_mask": {
+            "apcer": 0.3050259965337955,
+            "n": 577
+          }
+        }
+      },
+      "celeba_spoof_test_eer": 0.12083528296003156,
+      "lcc_fasd": {
+        "threshold": 0.7646648704432886,
+        "n_bona": 1942,
+        "n_attack": 16885,
+        "bpcer": 0.3722966014418126,
+        "apcer": 0.3924785312407462,
+        "apcer_max_pai": 0.3924785312407462,
+        "acer": 0.3823875663412794,
+        "acer_iso_max": 0.3823875663412794,
+        "apcer_per_type": {}
+      },
+      "lcc_fasd_oracle_eer_for_analysis_only": 0.3835507935641449,
+      "acer_drop_pp": 23.366973276324174
+    },
+    "cnn+fft+lbp": {
+      "celeba_spoof_test": {
+        "threshold": 0.04119048241502117,
+        "n_bona": 5474,
+        "n_attack": 4532,
+        "bpcer": 0.04475703324808184,
+        "apcer": 0.04964695498676081,
+        "apcer_max_pai": 0.40540540540540543,
+        "acer": 0.04720199411742133,
+        "acer_iso_max": 0.22508121932674363,
+        "apcer_per_type": {
+          "photo": {
+            "apcer": 0.0,
+            "n": 265
+          },
+          "poster": {
+            "apcer": 0.0,
+            "n": 178
+          },
+          "A4": {
+            "apcer": 0.034375,
+            "n": 320
+          },
+          "face_mask": {
+            "apcer": 0.0019455252918287938,
+            "n": 514
+          },
+          "upper_body_mask": {
+            "apcer": 0.047337278106508875,
+            "n": 338
+          },
+          "region_mask": {
+            "apcer": 0.0,
+            "n": 657
+          },
+          "pc": {
+            "apcer": 0.40540540540540543,
+            "n": 481
+          },
+          "pad": {
+            "apcer": 0.003838771593090211,
+            "n": 521
+          },
+          "phone": {
+            "apcer": 0.0,
+            "n": 681
+          },
+          "3d_mask": {
+            "apcer": 0.0,
+            "n": 577
+          }
+        }
+      },
+      "celeba_spoof_test_eer": 0.04847717896783026,
+      "lcc_fasd": {
+        "threshold": 0.04119048241502117,
+        "n_bona": 1942,
+        "n_attack": 16885,
+        "bpcer": 0.40267765190525234,
+        "apcer": 0.06402132069884513,
+        "apcer_max_pai": 0.06402132069884513,
+        "acer": 0.23334948630204874,
+        "acer_iso_max": 0.23334948630204874,
+        "apcer_per_type": {}
+      },
+      "lcc_fasd_oracle_eer_for_analysis_only": 0.14573836094230458,
+      "acer_drop_pp": 18.61474921846274
+    }
+  },
+  "A3_pass": false,
+  "A3_pass_overall_apcer": true,
+  "A4_pass": true,
+  "crop_detection_sources": {
+    "celeba_test": {
+      "yunet": 9941,
+      "bbox_file": 65
+    },
+    "lcc": {
+      "yunet": 18701,
+      "full_image": 126
+    }
+  }
+}

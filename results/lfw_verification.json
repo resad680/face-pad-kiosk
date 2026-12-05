@@ -1,0 +1,19 @@
+{
+  "accuracy_mean": 0.9953333333333333,
+  "accuracy_std": 0.0031446603773522116,
+  "acc_threshold_mean": 0.22521926537156106,
+  "tar_at_far": {
+    "0.01": {
+      "tar_mean": 0.9953333333333333,
+      "tar_std": 0.005206833117271103,
+      "realised_far_mean": 0.011333333333333334
+    },
+    "0.001": {
+      "tar_mean": 0.9916666666666666,
+      "tar_std": 0.006708203932499372,
+      "realised_far_mean": 0.001
+    }
+  },
+  "model": "buffalo_s",
+  "A1_pass": true
+}
