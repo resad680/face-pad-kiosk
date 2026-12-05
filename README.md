@@ -166,10 +166,10 @@ Nothing was re-run or adjusted for this write-up.
 
 | Dataset | Source used | Version / download date (C2) | Licence |
 |---|---|---|---|
-| LFW (deep-funneled) + View 2 pairs (`pairs.csv`) | Kaggle mirror `jessicali9530/lfw-dataset` | YYYY-MM-DD (fill in) | research |
-| LFW attributes (Kumar et al. v1.2) | `lfw_attributes.txt`, linked from the LFW page | YYYY-MM-DD (fill in) | research |
-| CelebA-Spoof | Kaggle mirror `attentionlayer241/celeba-spoof-for-face-antispoofing` | YYYY-MM-DD (fill in) | non-commercial research only |
-| LCC-FASD | Kaggle `faber24/lcc-fasd` | YYYY-MM-DD (fill in) | see Kaggle page |
+| LFW (deep-funneled) + View 2 pairs (`pairs.csv`) | Kaggle mirror `jessicali9530/lfw-dataset` | 2026-12-04 | research |
+| LFW attributes (Kumar et al. v1.2) | `lfw_attributes.txt`, linked from the LFW page | 2026-12-04 | research |
+| CelebA-Spoof | Kaggle mirror `attentionlayer241/celeba-spoof-for-face-antispoofing` | 2026-12-04 | non-commercial research only |
+| LCC-FASD | Kaggle `faber24/lcc-fasd` | 2026-12-04 | see Kaggle page |
 
 * **CelebA-Spoof:** official intra_test lists; subject-disjoint subset — train 29,981 images / 1,261 subjects,
   validation 3,360 / 140, test 10,006 / 449 (frozen in `splits/`, SHA-256 verified, C4).
