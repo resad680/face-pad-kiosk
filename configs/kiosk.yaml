@@ -109,3 +109,4 @@ demo:
   ding_cooldown_s: 3.0       # minimum seconds between two "face detected" dings
   prompt_after_s: 4.0        # camera on with no face this long -> one soft prompt tone
   sound_enabled: true        # initial position of the Sound On/Off toggle
+  share: false               # true (or `python demo.py --share`) -> public gradio.live link for remote testing

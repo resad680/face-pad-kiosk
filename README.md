@@ -262,37 +262,56 @@ set in the config (`paths.lfw_dir`). Result: **pending — measured on laptop CP
 | Classical cues (LBP / FFT) | CPU | trained on CPU, no GPU time |
 | Face embedding (ArcFace) | — | pretrained, not trained (0 GPU-h) |
 
-## 12. Kiosk demo — sound and visual feedback
+## 12. Kiosk demo — v2 interface, sound and visual feedback
 
 ```bash
 python demo.py --config configs/kiosk.yaml   # CNN-only liveness (deployed system), http://127.0.0.1:7860
+python demo.py --config configs/kiosk.yaml --share
+                                             # + a public gradio.live URL for remote testing
+                                             # (or set demo.share: true; share is OFF by default)
 ```
 
-The webcam tab gives live feedback while a person uses the kiosk. This is a
-**demo-only** layer (`src/fvpad/kiosk_ui.py`): it consumes the pipeline's own
-scores, changes no threshold, and does not affect any reported number (A1–A6).
+The kiosk uses the v2 dark-glass interface. The webcam tab gives live
+feedback while a person uses the kiosk. This is a **demo-only** layer
+(`src/fvpad/kiosk_ui.py`): it consumes the pipeline's own scores, changes no
+threshold, and does not affect any reported number (A1–A6).
 
+* **Layout:** a top bar shows live status pills (detector, embedding model,
+  PAD combo, stream FPS measured from the handler's own frame timing — never
+  a hard-coded number — and the sound state). The result panel shows the
+  status banner, two **circular gauges** (Liveness = 1 − smoothed attack
+  score, and Similarity, each with its threshold noted), step lights
+  (Detection → Liveness → Verification) and the identity/liveness rows.
+  Below are the live **session counters** (total scans / granted / spoof
+  rejected / unknown — this session's event counts, not model metrics) and
+  the **attendance log** view (IDs, timestamps, scores, decision only).
 * **Smoothing:** the liveness decision uses the mean attack score of the last
   `demo.smoothing_frames` frames (default 5) of the same presence; before the
   buffer fills, the state is "scanning". If no face is seen for
   `demo.reset_after_s` (default 1 s) the buffer resets. A spoof decision
-  always wins over identity.
-* **Banner and box colours:** green = ✅ Verified, red = ❌ Spoof detected,
-  yellow = ⚠️ Unknown person, blue = 🔍 Scanning…, grey/no face = "Place your
-  face inside the oval". Step lights show Detection → Liveness → Verification
-  (grey = not reached, green = passed, red = failed), and two bars show
-  Liveness (1 − smoothed attack score) and Similarity, each with its
-  threshold marker.
+  always wins over identity. Banner and box colours: green = Access Granted,
+  red = Access Denied (spoof), amber = Unknown person, blue = Scanning…;
+  the result frame draws the face guide oval, corner brackets and the face
+  box in the state colour, so detection is visible on every frame.
+* **Enrol feedback:** the Enrol button reports every step in its status box
+  (ID received → images loaded → face detected → embedding saved →
+  ✅ Enrolled) and refreshes the Enrolled IDs list; an empty ID, a photo
+  with no face, or a liveness rejection each produce a clear ❌ message —
+  a click is never a silent no-op.
 * **Sounds** (synthesised in the browser with the Web Audio API — no audio
   files): a soft ding when a face first appears (≥ `demo.ding_cooldown_s`
   apart), an ascending two-tone for verified, a low buzzer for spoof, a
   descending two-tone for unknown, and one soft prompt tone after
-  `demo.prompt_after_s` with no face. One sound per state change. Use the
-  **Sound On/Off** toggle — click it once so the browser allows audio.
+  `demo.prompt_after_s` with no face. One sound per state change. Browsers
+  only allow audio after a user gesture: the AudioContext resumes on the
+  first click anywhere, and the **🔊 Test sound** button next to the
+  **Sound On/Off** toggle plays the verified chime on click so you can
+  confirm audio works before the demo.
 * **Settings** live under `demo:` in `configs/kiosk.yaml`; every key has a
   default in code, so `python demo.py` (default.yaml) works unchanged.
 
-**Try it by hand:** (1) enrol yourself in the Enrol tab, (2) look at the
-camera → green banner, "Verified" sound, check-in logged, (3) hold your own
-photo up on a phone → red banner, buzzer, spoof logged, (4) a person who is
-not enrolled → yellow banner, warning tone, unknown logged.
+**Try it by hand:** (1) enrol yourself in the Enrol tab and watch the steps
+complete, (2) look at the camera → green banner, "Verified" sound, check-in
+logged, (3) hold your own photo up on a phone → red banner, buzzer, spoof
+logged, (4) a person who is not enrolled → amber banner, warning tone,
+unknown logged.
