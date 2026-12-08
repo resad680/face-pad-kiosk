@@ -350,16 +350,22 @@ def build(cfg):
             cam.stream(kiosk, inputs=[cam, sound_on],
                        outputs=[out, panel, topbar_view, counters_view, log_view, status, sound_evt])
         with gr.Tab("Enrol"):
-            uid = gr.Textbox(label="ID / name")
-            files = gr.File(file_count="multiple", type="filepath", label="Images (e.g. LFW identity)")
-            folder = gr.File(file_count="directory", type="filepath",
-                             label="…or a whole folder of images (e.g. one LFW identity)")
-            snap = gr.Image(sources=["webcam", "upload"], type="numpy", label="or snapshot")
-            skip = gr.Checkbox(label="Skip liveness check (enrolling from dataset photos)", value=False)
-            emsg = gr.Textbox(label="Enrol status — every step shows here", lines=4)
-            eids = gr.Textbox(label="Enrolled IDs (watch your ID appear here)")
-            gr.Button("Enrol", variant="primary").click(enroll, [uid, files, folder, snap, skip],
-                                                        [emsg, eids])
+            with gr.Row():
+                with gr.Column(scale=3):
+                    uid = gr.Textbox(label="ID / name")
+                    snap = gr.Image(sources=["webcam", "upload"], type="numpy",
+                                    label="Snapshot (webcam or upload)", height=300)
+                    skip = gr.Checkbox(label="Skip liveness check (enrolling from dataset photos)",
+                                       value=False)
+                    enrol_btn = gr.Button("Enrol", variant="primary")
+                with gr.Column(scale=2):
+                    files = gr.File(file_count="multiple", type="filepath",
+                                    label="…or upload image files (e.g. an LFW identity)")
+                    folder = gr.File(file_count="directory", type="filepath",
+                                     label="…or a whole folder of images")
+                    emsg = gr.Textbox(label="Enrol status — every step shows here", lines=4)
+                    eids = gr.Textbox(label="Enrolled IDs (watch your ID appear here)")
+            enrol_btn.click(enroll, [uid, files, folder, snap, skip], [emsg, eids])
         with gr.Tab("Verify / identify"):
             with gr.Row():
                 q = gr.Image(sources=["upload", "webcam"], type="numpy", label="Probe")
