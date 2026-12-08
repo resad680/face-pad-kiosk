@@ -95,7 +95,7 @@ errors:
 
 demo:
   embedding_model: null         # null -> embedding.model
-  match_threshold: auto         # auto -> results/verification_thresholds.json @ kiosk_far
+  match_threshold: 0.35         # kiosk operating point (stricter than the LFW-CV "auto" value 0.2408; evaluated results unchanged)
   session_only: true            # nothing persists after the session
   require_liveness_on_enroll: true
   checkin_cooldown_s: 60
