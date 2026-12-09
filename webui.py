@@ -33,7 +33,8 @@ import cv2
 import numpy as np
 import uvicorn
 from fastapi import Body, FastAPI, File, Form, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
+                               Response)
 
 import _bootstrap  # noqa: F401
 from fvpad.config import base_parser, load_config
@@ -283,6 +284,23 @@ def build_app(cfg):
         path = log.export_attendance(tmp / f"attendance_{datetime.now():%Y%m%d_%H%M%S}.csv")
         return FileResponse(path, media_type="text/csv", filename=Path(path).name)
 
+    # -- PWA (installable web app): manifest, runtime-drawn icons, worker --
+    @app.get("/manifest.webmanifest")
+    def pwa_manifest():
+        return JSONResponse(PWA_MANIFEST, media_type="application/manifest+json")
+
+    @app.get("/icon-192.png")
+    def pwa_icon_192():
+        return Response(_icon_png(192), media_type="image/png")
+
+    @app.get("/icon-512.png")
+    def pwa_icon_512():
+        return Response(_icon_png(512), media_type="image/png")
+
+    @app.get("/sw.js")
+    def pwa_service_worker():
+        return Response(SW_JS, media_type="application/javascript")
+
     return app
 
 
@@ -312,6 +330,153 @@ def main():
 
 
 # ---------------------------------------------------------------------------
+# PWA support (installable web app): manifest, icons drawn at runtime with
+# PIL (no binary assets in the repo) and a network-first service worker.
+# ---------------------------------------------------------------------------
+_PAGE_BG = "#070d18"          # the page's own body background
+
+PWA_MANIFEST = {
+    "name": "Face Verification & Liveness Kiosk",
+    "short_name": "Face Kiosk",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": _PAGE_BG,
+    "theme_color": _PAGE_BG,
+    "icons": [
+        {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png",
+         "purpose": "any"},
+        {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png",
+         "purpose": "any"},
+    ],
+}
+
+SW_JS = """// Face Kiosk service worker.
+// Network-first for navigations and /api/ calls: the live UI, scores and
+// session state must never be served stale. Only the static PWA assets
+// (icons, manifest) are cached, purely as an offline fallback.
+var CACHE = 'face-kiosk-v1';
+var STATIC = ['/icon-192.png', '/icon-512.png', '/manifest.webmanifest'];
+
+self.addEventListener('install', function (e) {
+  e.waitUntil(
+    caches.open(CACHE).then(function (c) { return c.addAll(STATIC); })
+      .then(function () { return self.skipWaiting(); })
+  );
+});
+
+self.addEventListener('activate', function (e) {
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) {
+        return k === CACHE ? null : caches.delete(k);
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (e) {
+  var path = new URL(e.request.url).pathname;
+  if (STATIC.indexOf(path) !== -1) {
+    e.respondWith(
+      caches.match(e.request).then(function (hit) {
+        return hit || fetch(e.request).then(function (res) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
+          return res;
+        });
+      })
+    );
+    return;
+  }
+  if (e.request.mode === 'navigate') {
+    // Network-first; the offline fallback is a plain message, never a
+    // stale copy of the page.
+    e.respondWith(fetch(e.request).catch(function () {
+      return new Response('<!DOCTYPE html><title>Offline</title>' +
+        '<body style="background:#070d18;color:#dce8f5;font-family:sans-serif;' +
+        'text-align:center;padding-top:40vh">Face Kiosk is offline - ' +
+        'check that the kiosk server is running.</body>',
+        {headers: {'Content-Type': 'text/html'}});
+    }));
+    return;
+  }
+  // /api/* and everything else: straight to the network, never cached.
+});
+"""
+
+_ICON_CACHE = {}
+
+
+def _icon_png(size):
+    """App icon drawn at runtime with PIL: a dark navy rounded square with
+    the kiosk's cyan face guide (oval + landmark mesh + corner brackets).
+    Drawn at 512 and downscaled for the smaller size; bytes are cached."""
+    if size in _ICON_CACHE:
+        return _ICON_CACHE[size]
+    import io
+
+    from PIL import Image, ImageDraw
+
+    S = 512
+    top, bot = (16, 38, 63), (7, 13, 24)          # navy gradient, top->bottom
+    img = Image.new("RGB", (S, S))
+    px = img.load()
+    for y in range(S):
+        t = y / (S - 1)
+        row = tuple(round(a + (b - a) * t) for a, b in zip(top, bot))
+        for x in range(S):
+            px[x, y] = row
+    d = ImageDraw.Draw(img, "RGBA")
+    cyan, mesh = (111, 227, 255), (64, 165, 205)
+
+    def P(fx, fy):
+        return (fx * S, fy * S)
+
+    pts = {"forehead": P(0.50, 0.28), "temple_l": P(0.335, 0.42),
+           "temple_r": P(0.665, 0.42), "eye_l": P(0.425, 0.45),
+           "eye_r": P(0.575, 0.45), "nose_top": P(0.50, 0.47),
+           "nose_tip": P(0.50, 0.575), "cheek_l": P(0.365, 0.60),
+           "cheek_r": P(0.635, 0.60), "mouth_l": P(0.445, 0.665),
+           "mouth_c": P(0.50, 0.672), "mouth_r": P(0.555, 0.665),
+           "chin": P(0.50, 0.755)}
+    links = [("forehead", "temple_l"), ("forehead", "temple_r"),
+             ("forehead", "eye_l"), ("forehead", "eye_r"),
+             ("temple_l", "eye_l"), ("temple_r", "eye_r"),
+             ("eye_l", "nose_top"), ("eye_r", "nose_top"),
+             ("temple_l", "cheek_l"), ("temple_r", "cheek_r"),
+             ("eye_l", "cheek_l"), ("eye_r", "cheek_r"),
+             ("nose_top", "nose_tip"), ("cheek_l", "nose_tip"),
+             ("cheek_r", "nose_tip"), ("nose_tip", "mouth_c"),
+             ("cheek_l", "mouth_l"), ("cheek_r", "mouth_r"),
+             ("mouth_l", "mouth_c"), ("mouth_c", "mouth_r"),
+             ("mouth_l", "chin"), ("mouth_r", "chin"),
+             ("cheek_l", "chin"), ("cheek_r", "chin")]
+    for a, b in links:
+        d.line([pts[a], pts[b]], fill=mesh + (170,), width=3)
+    cx, cy, rx, ry = 0.50 * S, 0.5175 * S, 0.215 * S, 0.2725 * S
+    d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], outline=cyan, width=5)
+    for p in pts.values():
+        d.ellipse([p[0] - 7, p[1] - 7, p[0] + 7, p[1] + 7], fill=cyan)
+    m, arm, w = 44, 60, 11                        # corner brackets
+    for x0, y0, dx, dy in ((m, m, 1, 1), (S - m, m, -1, 1),
+                           (m, S - m, 1, -1), (S - m, S - m, -1, -1)):
+        d.line([(x0, y0), (x0 + dx * arm, y0)], fill=cyan, width=w)
+        d.line([(x0, y0), (x0, y0 + dy * arm)], fill=cyan, width=w)
+    mask = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, S - 1, S - 1],
+                                           radius=int(S * 0.22), fill=255)
+    out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    out.paste(img, (0, 0), mask)
+    if size != S:
+        out = out.resize((size, size), Image.LANCZOS)
+    buf = io.BytesIO()
+    out.save(buf, "PNG")
+    _ICON_CACHE[size] = buf.getvalue()
+    return _ICON_CACHE[size]
+
+
+# ---------------------------------------------------------------------------
 # The v2 interface (adapted from face-kiosk-interface-v2.html). Every number
 # on this page comes from the server: scores/thresholds from the pipeline,
 # FPS measured server-side, counters/log from the live session. The mesh
@@ -323,6 +488,12 @@ PAGE_HTML = r"""<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Face Verification &amp; Liveness Detection — Kiosk</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#070d18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; background: #070d18; color: #dce8f5; }
@@ -1031,6 +1202,11 @@ window.__kioskPlay = function (evt, enabled) {
   applyLang();
   startCamera();
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(function () {});
+}
 </script>
 </body>
 </html>
