@@ -141,6 +141,7 @@ def build_app(cfg):
                     "liveness_threshold": 1.0 - pipe.pad_thr,
                     "face": None, "fps": fps, "counters": counters_dict(),
                     "log": log_rows(), "sound": view.sound,
+                    "scan_have": len(machine.buf), "scan_need": machine.n,
                     "message": view.state, "total_ms": 0.0}
         err = None
         try:
@@ -180,6 +181,7 @@ def build_app(cfg):
                 "liveness_threshold": 1.0 - pipe.pad_thr,
                 "face": face_rel, "fps": fps, "counters": counters_dict(),
                 "log": log_rows(), "sound": view.sound,
+                "scan_have": len(machine.buf), "scan_need": machine.n,
                 "message": msg, "total_ms": r["timings"]["total_ms"]}
 
     # ---- enrolment: the same steps/messages as demo.py's enroll generator,
@@ -369,6 +371,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
   .facebox .c-bl { bottom: -3px; left: -3px; } .facebox .c-br { bottom: -3px; right: -3px; }
   .scanline { position: absolute; left: 5%; right: 5%; height: 2px; background: #6fe3ff; box-shadow: 0 0 16px 4px rgba(111,227,255,.8); animation: scanmove 2.6s ease-in-out infinite; z-index: 2; }
   .camhint { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; color: #a9d4f5; z-index: 3; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+  .lowlight { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(224,169,46,.94); color: #231a00; font-size: 12px; font-weight: 700; padding: 6px 13px; border-radius: 999px; display: none; z-index: 4; box-shadow: 0 2px 10px rgba(0,0,0,.45); white-space: nowrap; }
   .thumbs { display: flex; gap: 8px; padding: 9px 11px; border-top: 1px solid rgba(130,175,225,.13); }
   .thumb { flex: 1; border: 1px solid rgba(130,175,225,.16); border-radius: 9px; height: 50px; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,.02); }
   .thumb.point { background-image: radial-gradient(#3f7fbd 1.1px, transparent 1.2px); background-size: 7px 7px; }
@@ -435,8 +438,8 @@ PAGE_HTML = r"""<!DOCTYPE html>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="10.5" r="3.2"/><path d="M6.5 19c.8-2.4 2.9-3.6 5.5-3.6s4.7 1.2 5.5 3.6"/></svg>
       </div>
       <div>
-        <h1>Face Verification &amp; Liveness Detection</h1>
-        <div class="sub">Recognize &bull; Verify &bull; Prevent Spoof</div>
+        <h1 id="t-brand">Face Verification &amp; Liveness Detection</h1>
+        <div class="sub" id="t-brandsub">Recognize &bull; Verify &bull; Prevent Spoof</div>
       </div>
     </div>
     <div class="pills">
@@ -444,21 +447,22 @@ PAGE_HTML = r"""<!DOCTYPE html>
       <span class="pill"><i></i>Embedding <b>%%MODEL_NAME%%</b></span>
       <span class="pill"><i></i>PAD <b>%%COMBO_UPPER%%</b></span>
       <span class="pill">⚡ <b id="fpspill">—</b></span>
-      <span class="pill">🔊 Sound <b id="soundpill">%%SOUND_LABEL%%</b></span>
+      <span class="pill">🔊 <span id="t-soundword">Sound</span> <b id="soundpill">%%SOUND_LABEL%%</b></span>
+      <button class="pill" id="langtoggle" style="cursor:pointer;font:inherit;">🌐 <b id="langlabel">BN</b></button>
     </div>
   </div>
 
   <div class="preview">
-    <span class="lbl">Sound:</span>
+    <span class="lbl" id="t-soundlabel">Sound:</span>
     <button id="soundtoggle" class="on">Toggle sound</button>
     <button id="testsound">🔊 Test sound</button>
-    <span class="lbl">Sounds play on state changes. If you hear nothing, click <b>Test sound</b> once — browsers only allow audio after a click.</span>
+    <span class="lbl" id="t-soundexplain">Sounds play on state changes. If you hear nothing, click Test sound once — browsers only allow audio after a click.</span>
   </div>
 
   <div class="grid">
     <!-- Camera -->
     <div class="glass">
-      <div class="chead"><span>📷&nbsp; LIVE CAMERA</span><span class="camon" id="camstate"><i></i>Starting camera…</span></div>
+      <div class="chead"><span id="t-livecam">📷&nbsp; LIVE CAMERA</span><span class="camon" id="camstate"><i></i>Starting camera…</span></div>
       <div class="cambody">
         <div class="rail">
           <div class="cell"><svg width="36" height="44" viewBox="0 0 44 52"><ellipse cx="22" cy="24" rx="15" ry="19" fill="none" stroke="#4da3ff" stroke-width="1.2"/><circle cx="16" cy="21" r="1.6" fill="#7cc0ff"/><circle cx="28" cy="21" r="1.6" fill="#7cc0ff"/><circle cx="22" cy="29" r="1.6" fill="#7cc0ff"/><path d="M15 38q7 5 14 0" stroke="#7cc0ff" fill="none"/></svg></div>
@@ -496,6 +500,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
           <div class="corner c-tl" data-guide="1"></div><div class="corner c-tr" data-guide="1"></div><div class="corner c-bl" data-guide="1"></div><div class="corner c-br" data-guide="1"></div>
           <div class="scanline" id="guidescan"></div>
           <div class="camhint" id="camhint">Scanning… mukh soja rakho, camera-r dike takao</div>
+          <div class="lowlight" id="lowlight">💡 Low light — put a light in front of your face</div>
         </div>
       </div>
       <div class="thumbs">
@@ -504,7 +509,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
         <div class="thumb point"></div>
         <div class="thumb"><svg width="34" height="42" viewBox="0 0 34 42"><ellipse cx="17" cy="19" rx="11" ry="14" fill="#5a6a7a"/><circle cx="13" cy="16" r="1.8" fill="#dfe7ee"/><circle cx="21" cy="16" r="1.8" fill="#dfe7ee"/><path d="M12 28q5 4 10 0" stroke="#dfe7ee" fill="none"/></svg></div>
       </div>
-      <div class="prow" id="prow"><span class="pt">Analysing face…</span><div class="ptrack"><div class="pfill"></div></div><span class="pt">%%COMBO_UPPER%% cue</span></div>
+      <div class="prow" id="prow"><span class="pt" id="t-analysing">Analysing face…</span><div class="ptrack"><div class="pfill"></div></div><span class="pt">%%COMBO_UPPER%% cue</span></div>
       <div class="cambtns">
         <button class="b-cap" id="btncapture">📷&nbsp; Capture</button>
         <button class="b-stop" id="btnstop">■&nbsp; Stop</button>
@@ -514,7 +519,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
 
     <!-- Result -->
     <div class="glass">
-      <div class="chead"><span>✔&nbsp; VERIFICATION RESULT</span><span style="font-size:11px;font-weight:400;color:#8fb0d0;">live decision</span></div>
+      <div class="chead"><span id="t-result">✔&nbsp; VERIFICATION RESULT</span><span id="t-livedec" style="font-size:11px;font-weight:400;color:#8fb0d0;">live decision</span></div>
       <div class="statusbox" id="statusbox">
         <div class="ic" id="statusic">…</div>
         <div><div class="big" id="statusbig">Scanning…</div><div class="small" id="statussmall">Place your face inside the oval</div></div>
@@ -526,7 +531,7 @@ PAGE_HTML = r"""<!DOCTYPE html>
             <circle id="ring1" cx="43" cy="43" r="35" fill="none" stroke="#4da3ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="219.9" stroke-dashoffset="219.9" transform="rotate(-90 43 43)" style="transition:stroke-dashoffset .5s, stroke .3s;"/>
             <text id="ring1t" x="43" y="48" text-anchor="middle" fill="#eef5fc" font-size="15" font-weight="800">—</text>
           </svg>
-          <div class="gl">Liveness score<br><span style="color:#637e9a;">pass ≥ %%LIVE_THR%%</span></div>
+          <div class="gl"><span id="t-gauge1">Liveness score</span><br><span id="gaugenote1" style="color:#637e9a;">pass ≥ %%LIVE_THR%%</span></div>
         </div>
         <div class="gauge">
           <svg width="86" height="86" viewBox="0 0 86 86">
@@ -534,20 +539,20 @@ PAGE_HTML = r"""<!DOCTYPE html>
             <circle id="ring2" cx="43" cy="43" r="35" fill="none" stroke="#4da3ff" stroke-width="8" stroke-linecap="round" stroke-dasharray="219.9" stroke-dashoffset="219.9" transform="rotate(-90 43 43)" style="transition:stroke-dashoffset .5s, stroke .3s;"/>
             <text id="ring2t" x="43" y="48" text-anchor="middle" fill="#eef5fc" font-size="15" font-weight="800">—</text>
           </svg>
-          <div class="gl">Similarity score<br><span style="color:#637e9a;">match ≥ %%MATCH_THR%%</span></div>
+          <div class="gl"><span id="t-gauge2">Similarity score</span><br><span id="gaugenote2" style="color:#637e9a;">match ≥ %%MATCH_THR%%</span></div>
         </div>
       </div>
       <div class="steps">
-        <span class="dot" id="dot1"></span> Detection
+        <span class="dot" id="dot1"></span> <span id="t-step1">Detection</span>
         <span class="ln"></span>
-        <span class="dot" id="dot2"></span> Liveness
+        <span class="dot" id="dot2"></span> <span id="t-step2">Liveness</span>
         <span class="ln"></span>
-        <span class="dot" id="dot3"></span> Verification
+        <span class="dot" id="dot3"></span> <span id="t-step3">Verification</span>
       </div>
       <div class="drows">
-        <div class="drow"><span class="k">👤 Name</span><span class="v" id="rname">—</span></div>
-        <div class="drow"><span class="k">🪪 ID</span><span class="v" id="rid">—</span></div>
-        <div class="drow"><span class="k">🛡 Liveness</span><span class="v" id="rlive">—</span></div>
+        <div class="drow"><span class="k" id="t-name">👤 Name</span><span class="v" id="rname">—</span></div>
+        <div class="drow"><span class="k" id="t-id">🪪 ID</span><span class="v" id="rid">—</span></div>
+        <div class="drow"><span class="k" id="t-livelab">🛡 Liveness</span><span class="v" id="rlive">—</span></div>
       </div>
       <div class="soundline" id="soundline">Sound: mukh pelei soft ding (880 Hz)</div>
       <div class="actions">
@@ -560,56 +565,56 @@ PAGE_HTML = r"""<!DOCTYPE html>
   <div class="grid2">
     <!-- Log -->
     <div class="glass">
-      <div class="chead"><span>📋&nbsp; ATTENDANCE LOG</span><a class="exportbtn" href="/api/export">⬇ Export CSV</a></div>
+      <div class="chead"><span id="t-log">📋&nbsp; ATTENDANCE LOG</span><a class="exportbtn" id="t-export" href="/api/export">⬇ Export CSV</a></div>
       <table>
-        <thead><tr><th>#</th><th>ID</th><th>DATE &amp; TIME</th><th>MATCH</th><th>ATTACK</th><th>STATUS</th></tr></thead>
+        <thead><tr><th>#</th><th id="t-thid">ID</th><th id="t-thdt">DATE &amp; TIME</th><th id="t-thmatch">MATCH</th><th id="t-thattack">ATTACK</th><th id="t-thstatus">STATUS</th></tr></thead>
         <tbody id="logbody"><tr><td colspan="6" style="color:#8fb0d0;">No events yet this session.</td></tr></tbody>
       </table>
     </div>
     <!-- Session -->
     <div class="glass">
-      <div class="chead"><span>📊&nbsp; THIS SESSION</span><span style="font-size:11px;font-weight:400;color:#8fb0d0;">live counters</span></div>
+      <div class="chead"><span id="t-session">📊&nbsp; THIS SESSION</span><span id="t-livecount" style="font-size:11px;font-weight:400;color:#8fb0d0;">live counters</span></div>
       <div class="kpis">
-        <div class="kpi"><div class="n" style="color:#6fc3ff;" id="k-total">0</div><div class="c">Total scans</div></div>
-        <div class="kpi"><div class="n" style="color:#3ddc62;" id="k-granted">0</div><div class="c">Access granted</div></div>
-        <div class="kpi"><div class="n" style="color:#ff8a8a;" id="k-spoof">0</div><div class="c">Spoof rejected</div></div>
-        <div class="kpi"><div class="n" style="color:#f2cd72;" id="k-unknown">0</div><div class="c">Unknown</div></div>
+        <div class="kpi"><div class="n" style="color:#6fc3ff;" id="k-total">0</div><div class="c" id="t-kpi1">Total scans</div></div>
+        <div class="kpi"><div class="n" style="color:#3ddc62;" id="k-granted">0</div><div class="c" id="t-kpi2">Access granted</div></div>
+        <div class="kpi"><div class="n" style="color:#ff8a8a;" id="k-spoof">0</div><div class="c" id="t-kpi3">Spoof rejected</div></div>
+        <div class="kpi"><div class="n" style="color:#f2cd72;" id="k-unknown">0</div><div class="c" id="t-kpi4">Unknown</div></div>
       </div>
-      <div style="padding:0 13px 13px;font-size:11.5px;color:#7e99b5;line-height:1.55;">Session counter gula ekhan thekei live. Log-e sudhu ID, time, score, decision; embedding encrypted, mukher chhobi save hoy na।</div>
+      <div id="t-sessionnote" style="padding:0 13px 13px;font-size:11.5px;color:#7e99b5;line-height:1.55;">Session counter gula ekhan thekei live. Log-e sudhu ID, time, score, decision; embedding encrypted, mukher chhobi save hoy na।</div>
     </div>
   </div>
 
   <div class="grid2">
     <!-- Enrol -->
     <div class="glass" id="enrolpanel">
-      <div class="chead"><span>＋&nbsp; ENROL</span><span style="font-size:11px;font-weight:400;color:#8fb0d0;">every step shows below</span></div>
+      <div class="chead"><span id="t-enrol">＋&nbsp; ENROL</span><span id="t-enrolsub" style="font-size:11px;font-weight:400;color:#8fb0d0;">every step shows below</span></div>
       <div class="form">
-        <label>ID / name <input type="text" id="enrol-uid" placeholder="e.g. Resad"></label>
-        <label>Snapshot from the live camera
+        <label><span id="t-euid">ID / name</span> <input type="text" id="enrol-uid" placeholder="e.g. Resad"></label>
+        <label><span id="t-esnap">Snapshot from the live camera</span>
           <button type="button" class="b-ghost" id="btnsnap">📸 Use current camera frame</button>
           <span id="snapnote" style="color:#7e99b5;font-size:11.5px;">No snapshot yet.</span>
         </label>
-        <label>…or upload image files <input type="file" id="enrol-files" multiple accept="image/*"></label>
-        <label>…or a whole folder of images <input type="file" id="enrol-folder" webkitdirectory></label>
-        <label class="chk"><input type="checkbox" id="enrol-skip"> Skip liveness check (enrolling from dataset photos)</label>
+        <label><span id="t-efiles">…or upload image files</span> <input type="file" id="enrol-files" multiple accept="image/*"></label>
+        <label><span id="t-efolder">…or a whole folder of images</span> <input type="file" id="enrol-folder" webkitdirectory></label>
+        <label class="chk"><input type="checkbox" id="enrol-skip"> <span id="t-eskip">Skip liveness check (enrolling from dataset photos)</span></label>
         <button class="b-main" id="btnenrol">Enrol</button>
         <div class="msgs" id="enrol-msgs">Enrol status — every step shows here.</div>
-        <div style="font-size:12.5px;color:#8fb0d0;">Enrolled IDs: <span id="enrolled-ids" style="color:#eef5fc;">(empty)</span></div>
+        <div style="font-size:12.5px;color:#8fb0d0;"><span id="t-eids">Enrolled IDs:</span> <span id="enrolled-ids" style="color:#eef5fc;">(empty)</span></div>
       </div>
     </div>
     <!-- Privacy -->
     <div class="glass" id="deletepanel">
-      <div class="chead"><span>🔒&nbsp; PRIVACY</span><span style="font-size:11px;font-weight:400;color:#8fb0d0;">your data, your control</span></div>
+      <div class="chead"><span id="t-privacy">🔒&nbsp; PRIVACY</span><span id="t-privsub" style="font-size:11px;font-weight:400;color:#8fb0d0;">your data, your control</span></div>
       <div class="form">
-        <label>Delete my data: ID <input type="text" id="delete-uid" placeholder="ID to delete"></label>
+        <label><span id="t-duid">Delete my data: ID</span> <input type="text" id="delete-uid" placeholder="ID to delete"></label>
         <button class="b-danger" id="btndelete">🗑 Delete my data</button>
         <div class="msgs" id="delete-msg">Embeddings for the ID and its log rows are removed.</div>
-        <div style="font-size:11.5px;color:#7e99b5;line-height:1.55;">Session mode: nothing persists after the kiosk is closed. No face image is ever stored — only encrypted embeddings.</div>
+        <div id="t-dnote" style="font-size:11.5px;color:#7e99b5;line-height:1.55;">Session mode: nothing persists after the kiosk is closed. No face image is ever stored — only encrypted embeddings.</div>
       </div>
     </div>
   </div>
 
-  <div class="foot">Dark glass kiosk · embeddings encrypted · no face images stored</div>
+  <div class="foot" id="t-foot">Dark glass kiosk · embeddings encrypted · no face images stored</div>
 </div>
 <canvas id="capcanvas" width="640" height="480" style="display:none;"></canvas>
 
@@ -659,13 +664,165 @@ window.__kioskPlay = function (evt, enabled) {
   var ctx2d = canvas.getContext('2d');
   function $(id){ return document.getElementById(id); }
 
+  /* Visual style per state (colours / icon / whether the guide scan shows).
+     All TEXT comes from STR[lang] below so the BN/EN toggle can switch it. */
   var BANNERS = {
-    verified: {bg:"rgba(61,220,98,.12)", bd:"rgba(61,220,98,.4)", ic:"#22a355", sym:"✓", ok:true, big:"Access Granted!", small:"Real Face • Known User", live:"Real Face Detected", col:"#3ddc62", hint:"Dhonnobad! Attendance log hoye geche", scan:false, sound:"Sound: success — 660→990 Hz ascending chime"},
-    spoof: {bg:"rgba(212,58,58,.12)", bd:"rgba(212,58,58,.42)", ic:"#d43a3a", sym:"✗", ok:false, big:"Access Denied!", small:"Spoof Attempt • Photo / Screen", live:"Spoof Detected", col:"#ff6b6b", hint:"Asol mukh diye abar chesta koro", scan:false, sound:"Sound: buzzer — 180 Hz ×3"},
-    unknown: {bg:"rgba(224,169,46,.12)", bd:"rgba(224,169,46,.42)", ic:"#e0a92e", sym:"!", ok:false, big:"Unknown Person", small:"Real Face • Not in Gallery", live:"Real Face Detected", col:"#f2cd72", hint:"Age Enrol theke enrol korte hobe", scan:false, sound:"Sound: 520→330 Hz descending tone"},
-    scanning: {bg:"rgba(77,163,255,.13)", bd:"rgba(77,163,255,.35)", ic:"#4da3ff", sym:"…", ok:false, big:"Scanning…", small:"Analysing face…", live:"—", col:"#4da3ff", hint:"Scanning… mukh soja rakho, camera-r dike takao", scan:true, sound:"Sound: mukh pelei soft ding (880 Hz)"},
-    no_face: {bg:"rgba(77,163,255,.13)", bd:"rgba(77,163,255,.35)", ic:"#4da3ff", sym:"…", ok:false, big:"Scanning…", small:"Place your face inside the oval", live:"—", col:"#4da3ff", hint:"Scanning… mukh soja rakho, camera-r dike takao", scan:true, sound:"Sound: mukh pelei soft ding (880 Hz)"}
+    verified: {bg:"rgba(61,220,98,.12)", bd:"rgba(61,220,98,.4)", ic:"#22a355", sym:"✓", ok:true, col:"#3ddc62", scan:false},
+    spoof: {bg:"rgba(212,58,58,.12)", bd:"rgba(212,58,58,.42)", ic:"#d43a3a", sym:"✗", ok:false, col:"#ff6b6b", scan:false},
+    unknown: {bg:"rgba(224,169,46,.12)", bd:"rgba(224,169,46,.42)", ic:"#e0a92e", sym:"!", ok:false, col:"#f2cd72", scan:false},
+    scanning: {bg:"rgba(77,163,255,.13)", bd:"rgba(77,163,255,.35)", ic:"#4da3ff", sym:"…", ok:false, col:"#4da3ff", scan:true},
+    no_face: {bg:"rgba(77,163,255,.13)", bd:"rgba(77,163,255,.35)", ic:"#4da3ff", sym:"…", ok:false, col:"#4da3ff", scan:true}
   };
+
+  /* ---- BN/EN language toggle: every visible UI string lives here.
+         Server-sent messages (enrol steps, delete result) are NOT in this
+         dictionary and stay exactly as the server sends them. ---- */
+  var STR = {
+    en: {
+      brand: "Face Verification & Liveness Detection",
+      brandsub: "Recognize • Verify • Prevent Spoof",
+      soundword: "Sound",
+      livecam: "📷 LIVE CAMERA", result: "✔ VERIFICATION RESULT", livedec: "live decision",
+      log: "📋 ATTENDANCE LOG", exportcsv: "⬇ Export CSV",
+      session: "📊 THIS SESSION", livecount: "live counters",
+      enrol: "＋ ENROL", enrolsub: "every step shows below",
+      privacy: "🔒 PRIVACY", privsub: "your data, your control",
+      step1: "Detection", step2: "Liveness", step3: "Verification",
+      name: "👤 Name", idlabel: "🪪 ID", livelabel: "🛡 Liveness",
+      gauge1: "Liveness score", gauge1note: "pass ≥ %%LIVE_THR%%",
+      gauge2: "Similarity score", gauge2note: "match ≥ %%MATCH_THR%%",
+      kpi1: "Total scans", kpi2: "Access granted", kpi3: "Spoof rejected", kpi4: "Unknown",
+      thid: "ID", thdt: "DATE & TIME", thmatch: "MATCH", thattack: "ATTACK", thstatus: "STATUS",
+      noevents: "No events yet this session.",
+      sessionnote: "Session counters are live from here. The log holds only ID, time, score and decision; embeddings are encrypted and no face image is saved.",
+      soundlabel: "Sound:", togglesound: "Toggle sound", testsound: "🔊 Test sound",
+      soundexplain: "Sounds play on state changes. If you hear nothing, click Test sound once — browsers only allow audio after a click.",
+      analysing: "Analysing face…",
+      capturebtn: "📷&nbsp; Capture", stopbtn: "■&nbsp; Stop", startbtn: "▶&nbsp; Start", clearbtn: "🗑&nbsp; Clear",
+      goenrol: "＋ Enrol new person", godelete: "🗑 Delete my data",
+      cam_starting: "Starting camera…", cam_on: "Camera ON · 640×480", cam_off: "Camera OFF",
+      cam_blocked: "Camera blocked — allow camera access and reload",
+      cam_unavailable: "Camera not available in this browser",
+      lowlight: "💡 Low light — put a light in front of your face",
+      realface: "Real Face", unknownword: "Unknown", empty: "(empty)",
+      scanningcount: "Scanning… {h}/{n} — hold still",
+      euid: "ID / name", esnap: "Snapshot from the live camera", snapbtn: "📸 Use current camera frame",
+      snapnote: "No snapshot yet.", snapok: "Snapshot captured ✓ — it will be sent with Enrol.",
+      snapfail: "Snapshot failed, try again.", camnotrun: "Camera is not running yet.",
+      efiles: "…or upload image files", efolder: "…or a whole folder of images",
+      eskip: "Skip liveness check (enrolling from dataset photos)",
+      enrolbtn: "Enrol", enrolmsgs: "Enrol status — every step shows here.", enrolling: "Enrolling…",
+      enrolreach: "❌ Enrol failed: could not reach the server.", eids: "Enrolled IDs:",
+      duid: "Delete my data: ID", deletebtn: "🗑 Delete my data",
+      deletemsgs: "Embeddings for the ID and its log rows are removed.",
+      deletereach: "Delete failed: could not reach the server.",
+      dnote: "Session mode: nothing persists after the kiosk is closed. No face image is ever stored — only encrypted embeddings.",
+      foot: "Dark glass kiosk · embeddings encrypted · no face images stored",
+      chip_checked_in: "Present", chip_spoof_rejected: "Spoof rejected", chip_unknown: "Unknown",
+      states: {
+        verified: {big: "Access Granted!", small: "Real Face • Known User", live: "Real Face Detected", hint: "Thank you! Attendance has been logged", sound: "Sound: success — 660→990 Hz ascending chime"},
+        spoof: {big: "Access Denied!", small: "Spoof Attempt • Photo / Screen", live: "Spoof Detected", hint: "Try again with your real face", sound: "Sound: buzzer — 180 Hz ×3"},
+        unknown: {big: "Unknown Person", small: "Real Face • Not in Gallery", live: "Real Face Detected", hint: "Please enrol first from the Enrol panel", sound: "Sound: 520→330 Hz descending tone"},
+        scanning: {big: "Scanning…", small: "Analysing face…", live: "—", hint: "Scanning… keep your face straight and look at the camera", sound: "Sound: soft ding (880 Hz) when a face is found"},
+        no_face: {big: "Scanning…", small: "Place your face inside the oval", live: "—", hint: "Scanning… keep your face straight and look at the camera", sound: "Sound: soft ding (880 Hz) when a face is found"}
+      }
+    },
+    bn: {
+      brand: "মুখ যাচাই ও লাইভনেস শনাক্তকরণ",
+      brandsub: "চেনা • যাচাই • স্পুফ প্রতিরোধ",
+      soundword: "শব্দ",
+      livecam: "📷 লাইভ ক্যামেরা", result: "✔ যাচাইয়ের ফলাফল", livedec: "সরাসরি সিদ্ধান্ত",
+      log: "📋 উপস্থিতির লগ", exportcsv: "⬇ CSV এক্সপোর্ট",
+      session: "📊 এই সেশন", livecount: "সরাসরি কাউন্টার",
+      enrol: "＋ নথিভুক্তি", enrolsub: "প্রতিটি ধাপ নিচে দেখা যাবে",
+      privacy: "🔒 গোপনীয়তা", privsub: "আপনার ডেটা, আপনার নিয়ন্ত্রণ",
+      step1: "শনাক্তকরণ", step2: "লাইভনেস", step3: "যাচাই",
+      name: "👤 নাম", idlabel: "🪪 আইডি", livelabel: "🛡 লাইভনেস",
+      gauge1: "লাইভনেস স্কোর", gauge1note: "পাস ≥ %%LIVE_THR%%",
+      gauge2: "মিলের স্কোর", gauge2note: "মিল ≥ %%MATCH_THR%%",
+      kpi1: "মোট স্ক্যান", kpi2: "প্রবেশ অনুমোদিত", kpi3: "স্পুফ বাতিল", kpi4: "অজ্ঞাত",
+      thid: "আইডি", thdt: "তারিখ ও সময়", thmatch: "মিল", thattack: "আক্রমণ", thstatus: "অবস্থা",
+      noevents: "এই সেশনে এখনো কোনো ইভেন্ট নেই।",
+      sessionnote: "সেশন কাউন্টারগুলো এখান থেকেই লাইভ। লগে শুধু আইডি, সময়, স্কোর ও সিদ্ধান্ত থাকে; এমবেডিং এনক্রিপ্ট করা থাকে, মুখের ছবি সেভ হয় না।",
+      soundlabel: "শব্দ:", togglesound: "শব্দ চালু/বন্ধ", testsound: "🔊 শব্দ পরীক্ষা",
+      soundexplain: "অবস্থা বদলালে শব্দ বাজে। কিছু শুনতে না পেলে একবার শব্দ পরীক্ষা চাপুন — ব্রাউজার ক্লিকের পরই শব্দের অনুমতি দেয়।",
+      analysing: "মুখ বিশ্লেষণ চলছে…",
+      capturebtn: "📷&nbsp; ক্যাপচার", stopbtn: "■&nbsp; বন্ধ", startbtn: "▶&nbsp; চালু", clearbtn: "🗑&nbsp; মুছুন",
+      goenrol: "＋ নতুন ব্যক্তি নথিভুক্ত করুন", godelete: "🗑 আমার ডেটা মুছুন",
+      cam_starting: "ক্যামেরা চালু হচ্ছে…", cam_on: "ক্যামেরা চালু · 640×480", cam_off: "ক্যামেরা বন্ধ",
+      cam_blocked: "ক্যামেরা ব্লক — ক্যামেরার অনুমতি দিয়ে আবার লোড করুন",
+      cam_unavailable: "এই ব্রাউজারে ক্যামেরা পাওয়া যায়নি",
+      lowlight: "💡 আলো কম — মুখের সামনে আলো রাখুন",
+      realface: "আসল মুখ", unknownword: "অজ্ঞাত", empty: "(খালি)",
+      scanningcount: "স্ক্যান চলছে… {h}/{n} — স্থির থাকুন",
+      euid: "আইডি / নাম", esnap: "লাইভ ক্যামেরা থেকে স্ন্যাপশট", snapbtn: "📸 বর্তমান ক্যামেরা ফ্রেম ব্যবহার করুন",
+      snapnote: "এখনো স্ন্যাপশট নেওয়া হয়নি।", snapok: "স্ন্যাপশট নেওয়া হয়েছে ✓ — Enrol-এর সঙ্গে পাঠানো হবে।",
+      snapfail: "স্ন্যাপশট ব্যর্থ, আবার চেষ্টা করুন।", camnotrun: "ক্যামেরা এখনো চালু হয়নি।",
+      efiles: "…অথবা ছবির ফাইল আপলোড করুন", efolder: "…অথবা ছবির পুরো ফোল্ডার",
+      eskip: "লাইভনেস চেক বাদ দিন (ডেটাসেটের ছবি থেকে নথিভুক্তি)",
+      enrolbtn: "নথিভুক্ত করুন", enrolmsgs: "নথিভুক্তির অবস্থা — প্রতিটি ধাপ এখানে দেখা যাবে।", enrolling: "নথিভুক্ত হচ্ছে…",
+      enrolreach: "❌ নথিভুক্তি ব্যর্থ: সার্ভারে পৌঁছানো যায়নি।", eids: "নথিভুক্ত আইডি:",
+      duid: "আমার ডেটা মুছুন: আইডি", deletebtn: "🗑 আমার ডেটা মুছুন",
+      deletemsgs: "আইডিটির এমবেডিং ও তার লগ সারি মুছে ফেলা হয়।",
+      deletereach: "মুছতে ব্যর্থ: সার্ভারে পৌঁছানো যায়নি।",
+      dnote: "সেশন মোড: কিয়স্ক বন্ধ করলে কিছুই থাকে না। মুখের ছবি কখনো সেভ হয় না — শুধু এনক্রিপ্ট করা এমবেডিং।",
+      foot: "ডার্ক গ্লাস কিয়স্ক · এমবেডিং এনক্রিপ্ট করা · মুখের ছবি সেভ হয় না",
+      chip_checked_in: "উপস্থিত", chip_spoof_rejected: "স্পুফ বাতিল", chip_unknown: "অজ্ঞাত",
+      states: {
+        verified: {big: "প্রবেশ অনুমোদিত!", small: "আসল মুখ • পরিচিত ব্যবহারকারী", live: "আসল মুখ শনাক্ত হয়েছে", hint: "ধন্যবাদ! উপস্থিতি লগ হয়ে গেছে", sound: "শব্দ: সাফল্যের সুর — 660→990 Hz"},
+        spoof: {big: "প্রবেশ নাকচ!", small: "স্পুফ চেষ্টা • ছবি / স্ক্রিন", live: "স্পুফ শনাক্ত হয়েছে", hint: "আসল মুখ দিয়ে আবার চেষ্টা করুন", sound: "শব্দ: বাজার — 180 Hz ×৩"},
+        unknown: {big: "অজ্ঞাত ব্যক্তি", small: "আসল মুখ • গ্যালারিতে নেই", live: "আসল মুখ শনাক্ত হয়েছে", hint: "আগে Enrol প্যানেল থেকে নথিভুক্ত করুন", sound: "শব্দ: 520→330 Hz নিম্নমুখী সুর"},
+        scanning: {big: "স্ক্যান চলছে…", small: "মুখ বিশ্লেষণ চলছে…", live: "—", hint: "স্ক্যান চলছে… মুখ সোজা রাখুন, ক্যামেরার দিকে তাকান", sound: "শব্দ: মুখ পেলেই হালকা ডিং (880 Hz)"},
+        no_face: {big: "স্ক্যান চলছে…", small: "মুখটি ওভালের ভিতরে রাখুন", live: "—", hint: "স্ক্যান চলছে… মুখ সোজা রাখুন, ক্যামেরার দিকে তাকান", sound: "শব্দ: মুখ পেলেই হালকা ডিং (880 Hz)"}
+      }
+    }
+  };
+  var lang = 'en';
+  var lastR = null, lastState = 'no_face', lastLogRows = null;
+  var enrolUsed = false, deleteUsed = false;
+  var camStateKey = 'starting';
+  function T(k){ return (STR[lang] && STR[lang][k] !== undefined) ? STR[lang][k] : (STR.en[k] || k); }
+  var TEXT_IDS = {
+    't-brand': 'brand', 't-brandsub': 'brandsub', 't-soundword': 'soundword',
+    't-livecam': 'livecam', 't-result': 'result', 't-livedec': 'livedec',
+    't-log': 'log', 't-export': 'exportcsv', 't-session': 'session', 't-livecount': 'livecount',
+    't-enrol': 'enrol', 't-enrolsub': 'enrolsub', 't-privacy': 'privacy', 't-privsub': 'privsub',
+    't-step1': 'step1', 't-step2': 'step2', 't-step3': 'step3',
+    't-name': 'name', 't-id': 'idlabel', 't-livelab': 'livelabel',
+    't-gauge1': 'gauge1', 'gaugenote1': 'gauge1note', 't-gauge2': 'gauge2', 'gaugenote2': 'gauge2note',
+    't-kpi1': 'kpi1', 't-kpi2': 'kpi2', 't-kpi3': 'kpi3', 't-kpi4': 'kpi4',
+    't-thid': 'thid', 't-thdt': 'thdt', 't-thmatch': 'thmatch', 't-thattack': 'thattack', 't-thstatus': 'thstatus',
+    't-sessionnote': 'sessionnote', 't-soundlabel': 'soundlabel', 'soundtoggle': 'togglesound',
+    'testsound': 'testsound', 't-soundexplain': 'soundexplain', 't-analysing': 'analysing',
+    'goenrol': 'goenrol', 'godelete': 'godelete', 'lowlight': 'lowlight',
+    'btnsnap': 'snapbtn', 'btnenrol': 'enrolbtn', 'btndelete': 'deletebtn',
+    't-euid': 'euid', 't-esnap': 'esnap', 't-efiles': 'efiles', 't-efolder': 'efolder',
+    't-eskip': 'eskip', 't-eids': 'eids', 't-duid': 'duid', 't-dnote': 'dnote', 't-foot': 'foot'
+  };
+  function setCamState(key){
+    camStateKey = key;
+    var el = $('camstate');
+    el.innerHTML = (key === 'on' || key === 'starting') ? ('<i></i>' + T('cam_' + key)) : T('cam_' + key);
+    el.className = (key === 'on' || key === 'starting') ? 'camon' : 'camoff';
+  }
+  function applyLang(){
+    document.documentElement.lang = (lang === 'bn') ? 'bn' : 'en';
+    for (var id in TEXT_IDS) { var el = $(id); if (el) el.textContent = T(TEXT_IDS[id]); }
+    $('btncapture').innerHTML = T('capturebtn');
+    $('btnclear').innerHTML = T('clearbtn');
+    $('btnstop').innerHTML = camOn ? T('stopbtn') : T('startbtn');
+    $('langlabel').textContent = (lang === 'bn') ? 'EN' : 'BN';
+    setCamState(camStateKey);
+    if (!enrolUsed) $('enrol-msgs').textContent = T('enrolmsgs');
+    if (!deleteUsed) $('delete-msg').textContent = T('deletemsgs');
+    if (!snapshotBlob) $('snapnote').textContent = T('snapnote');
+    var ei = $('enrolled-ids');
+    if (ei.textContent === '(empty)' || ei.textContent === '(খালি)') ei.textContent = T('empty');
+    if (lastLogRows) renderLog(lastLogRows);
+    if (lastR) render(lastR);
+    else $('camhint').textContent = STR[lang].states[lastState].hint;
+    $('soundline').textContent = STR[lang].states[lastState].sound;
+  }
   var DOTS = { /* detection, liveness, verification - same stages as kiosk_ui.steps_html */
     no_face: ["rgba(255,255,255,.14)","rgba(255,255,255,.14)","rgba(255,255,255,.14)"],
     scanning: ["#3ddc62","rgba(255,255,255,.14)","rgba(255,255,255,.14)"],
@@ -673,11 +830,10 @@ window.__kioskPlay = function (evt, enabled) {
     unknown: ["#3ddc62","#3ddc62","#ff6b6b"],
     verified: ["#3ddc62","#3ddc62","#3ddc62"]
   };
-  var CHIPS = {
-    checked_in: ['<span class="chip">Present</span>', ''],
-    spoof_rejected: ['<span class="chip red">Spoof rejected</span>', ''],
-    unknown: ['<span class="chip amber">Unknown</span>', '']
-  };
+  function chipFor(decision){
+    var cls = decision === 'checked_in' ? 'chip' : (decision === 'spoof_rejected' ? 'chip red' : 'chip amber');
+    return '<span class="' + cls + '">' + (STR[lang]['chip_' + decision] || decision) + '</span>';
+  }
   function ring(id, val, col){
     var el = $(id);
     var frac = (val === null || val === undefined) ? 0 : Math.max(0, Math.min(1, val));
@@ -687,13 +843,13 @@ window.__kioskPlay = function (evt, enabled) {
   function fmt(v){ return (v === null || v === undefined || v === "") ? "—" : (isNaN(+v) ? v : (+v).toFixed(2)); }
   function renderLog(rows){
     if (!rows) return;
+    lastLogRows = rows;
     var tb = $('logbody');
-    if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" style="color:#8fb0d0;">No events yet this session.</td></tr>'; return; }
+    if (!rows.length) { tb.innerHTML = '<tr><td colspan="6" style="color:#8fb0d0;">' + T('noevents') + '</td></tr>'; return; }
     var html = "";
     rows.slice().reverse().forEach(function(r, i){
-      var chip = (CHIPS[r.decision] || ['<span class="chip amber">' + r.decision + '</span>'])[0];
       html += "<tr><td>" + (i + 1) + "</td><td>" + r.user_id + "</td><td>" + r.timestamp + "</td><td>" +
-              fmt(r.match_score) + "</td><td>" + fmt(r.liveness_score) + "</td><td>" + chip + "</td></tr>";
+              fmt(r.match_score) + "</td><td>" + fmt(r.liveness_score) + "</td><td>" + chipFor(r.decision) + "</td></tr>";
     });
     tb.innerHTML = html;
   }
@@ -703,30 +859,46 @@ window.__kioskPlay = function (evt, enabled) {
     $('k-spoof').textContent = c.spoof; $('k-unknown').textContent = c.unknown;
   }
   function render(r){
+    lastR = r; lastState = r.state || 'no_face';
     var s = BANNERS[r.state] || BANNERS.no_face;
+    var tx = STR[lang].states[r.state] || STR[lang].states.no_face;
     var box = $('statusbox');
     box.style.background = s.bg; box.style.borderColor = s.bd; box.classList.toggle('ok', s.ok);
     var ic = $('statusic'); ic.style.background = s.ic; ic.textContent = s.sym;
-    $('statusbig').textContent = s.big;
-    $('statussmall').textContent = (r.state === 'verified' && r.identity) ? ("Real Face • " + r.identity) : s.small;
-    $('rname').textContent = (r.state === 'verified' && r.identity) ? r.identity : (r.state === 'unknown' ? "Unknown" : "—");
+    $('statusbig').textContent = tx.big;
+    $('statussmall').textContent = (r.state === 'verified' && r.identity) ? (T('realface') + " • " + r.identity) : tx.small;
+    $('rname').textContent = (r.state === 'verified' && r.identity) ? r.identity : (r.state === 'unknown' ? T('unknownword') : "—");
     $('rid').textContent = (r.state === 'verified' && r.identity) ? r.identity : "—";
-    $('rlive').textContent = s.live;
+    $('rlive').textContent = tx.live;
     ring('ring1', r.liveness_score, s.col);
     ring('ring2', r.similarity_score, s.col);
     $('ring1t').textContent = fmt(r.liveness_score);
     $('ring2t').textContent = fmt(r.similarity_score);
     var d = DOTS[r.state] || DOTS.no_face;
     $('dot1').style.background = d[0]; $('dot2').style.background = d[1]; $('dot3').style.background = d[2];
-    $('camhint').textContent = s.hint;
+    /* FIX 4: while scanning, show the smoothing progress (have/need) so the
+       user can see why no decision has come yet and holds still. */
+    if (r.state === 'scanning' && r.scan_need) {
+      $('camhint').textContent = T('scanningcount').replace('{h}', r.scan_have).replace('{n}', r.scan_need);
+    } else {
+      $('camhint').textContent = tx.hint;
+    }
     $('prow').style.display = (r.state === 'scanning' || r.state === 'no_face') ? "flex" : "none";
     $('fpspill').textContent = (r.fps === null || r.fps === undefined) ? "—" : (Math.round(r.fps) + " FPS");
-    /* face overlay: brackets + mesh + scanline over the server-returned box */
+    /* Face overlay: brackets + mesh + scanline. FIX 1: the server box is the
+       tight detector bbox, so the DISPLAY box is expanded around its centre
+       (width x1.45, height x1.55, clamped to the frame) - the oval then
+       covers the whole face like the design guide and still tracks/scales
+       with the face every frame. Display only; the server box is unchanged. */
     var fb = $('facebox'), guide = $('guide'), gs = $('guidescan');
     if (r.face) {
       fb.style.display = "block";
-      fb.style.left = (r.face.x * 100) + "%"; fb.style.top = (r.face.y * 100) + "%";
-      fb.style.width = (r.face.w * 100) + "%"; fb.style.height = (r.face.h * 100) + "%";
+      var cx = r.face.x + r.face.w / 2, cy = r.face.y + r.face.h / 2;
+      var nw = Math.min(1, r.face.w * 1.45), nh = Math.min(1, r.face.h * 1.55);
+      var nx = Math.min(Math.max(cx - nw / 2, 0), 1 - nw);
+      var ny = Math.min(Math.max(cy - nh / 2, 0), 1 - nh);
+      fb.style.left = (nx * 100) + "%"; fb.style.top = (ny * 100) + "%";
+      fb.style.width = (nw * 100) + "%"; fb.style.height = (nh * 100) + "%";
       fb.querySelectorAll('.corner').forEach(function(c){ c.style.borderColor = s.col; });
       guide.style.display = "none"; gs.style.display = "none";
       document.querySelectorAll('[data-guide]').forEach(function(c){ c.style.display = "none"; });
@@ -738,19 +910,30 @@ window.__kioskPlay = function (evt, enabled) {
     renderCounters(r.counters); renderLog(r.log);
     if (r.sound && r.sound !== lastSound) {
       lastSound = r.sound;
-      $('soundline').textContent = s.sound;
+      $('soundline').textContent = tx.sound;
       window.__kioskPlay(r.sound, soundOn);
     }
   }
   function captureDataURL(){
     if (!camOn || video.readyState < 2) return null;
     ctx2d.drawImage(video, 0, 0, 640, 480);
-    return canvas.toDataURL('image/jpeg', 0.82);
+    return canvas.toDataURL('image/jpeg', 0.95);
+  }
+  /* FIX 3: mean luminance of the frame currently on the capture canvas
+     (every 16th pixel). Display-only - the frame sent to the server is
+     never altered. */
+  function frameBrightness(){
+    try {
+      var d = ctx2d.getImageData(0, 0, 640, 480).data, sum = 0, n = 0;
+      for (var i = 0; i < d.length; i += 64) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
+      return n ? (sum / n) : 255;
+    } catch (e) { return 255; }
   }
   function sendFrame(){
     if (inFlight || !camOn) return;
     var url = captureDataURL();
     if (!url) return;
+    $('lowlight').style.display = (frameBrightness() < 55) ? "block" : "none";
     inFlight = true;
     fetch('/api/frame', {method: 'POST', headers: {'Content-Type': 'application/json'},
                          body: JSON.stringify({image: url})})
@@ -761,19 +944,17 @@ window.__kioskPlay = function (evt, enabled) {
   }
   function startCamera(){
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      $('camstate').innerHTML = "Camera not available in this browser";
-      $('camstate').className = "camoff"; return;
+      setCamState('unavailable'); return;
     }
     navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}, audio: false})
       .then(function(st){
         stream = st; video.srcObject = st; camOn = true;
-        $('camstate').innerHTML = "<i></i>Camera ON · 640×480"; $('camstate').className = "camon";
-        $('btnstop').innerHTML = "■&nbsp; Stop";
+        setCamState('on');
+        $('btnstop').innerHTML = T('stopbtn');
         timer = setInterval(sendFrame, 400);
       })
       .catch(function(){
-        $('camstate').innerHTML = "Camera blocked — allow camera access and reload";
-        $('camstate').className = "camoff";
+        setCamState('blocked');
       });
   }
   function stopCamera(){
@@ -781,8 +962,8 @@ window.__kioskPlay = function (evt, enabled) {
     if (timer) { clearInterval(timer); timer = null; }
     if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
     video.srcObject = null;
-    $('camstate').innerHTML = "Camera OFF"; $('camstate').className = "camoff";
-    $('btnstop').innerHTML = "▶&nbsp; Start";
+    setCamState('off');
+    $('btnstop').innerHTML = T('startbtn');
   }
   $('btnstop').addEventListener('click', function(){ camOn ? stopCamera() : startCamera(); });
   $('btncapture').addEventListener('click', function(){ sendFrame(); });
@@ -800,47 +981,54 @@ window.__kioskPlay = function (evt, enabled) {
   $('testsound').addEventListener('click', function(){
     window.__kioskEnsure(); window.__kioskPlay('verified#test', soundOn);
   });
+  $('langtoggle').addEventListener('click', function(){
+    lang = (lang === 'en') ? 'bn' : 'en';
+    applyLang();
+  });
   $('goenrol').addEventListener('click', function(){ $('enrolpanel').scrollIntoView({behavior: 'smooth'}); });
   $('godelete').addEventListener('click', function(){ $('deletepanel').scrollIntoView({behavior: 'smooth'}); });
   $('btnsnap').addEventListener('click', function(){
-    if (!camOn || video.readyState < 2) { $('snapnote').textContent = "Camera is not running yet."; return; }
+    if (!camOn || video.readyState < 2) { $('snapnote').textContent = T('camnotrun'); return; }
     ctx2d.drawImage(video, 0, 0, 640, 480);
     canvas.toBlob(function(b){
       snapshotBlob = b;
-      $('snapnote').textContent = b ? "Snapshot captured ✓ — it will be sent with Enrol." : "Snapshot failed, try again.";
+      $('snapnote').textContent = b ? T('snapok') : T('snapfail');
     }, 'image/jpeg', 0.9);
   });
   $('btnenrol').addEventListener('click', function(){
+    enrolUsed = true;
     var fd = new FormData();
     fd.append('uid', $('enrol-uid').value);
     fd.append('skip_liveness', $('enrol-skip').checked ? 'true' : 'false');
     Array.prototype.forEach.call($('enrol-files').files, function(f){ fd.append('files', f); });
     Array.prototype.forEach.call($('enrol-folder').files, function(f){ fd.append('folder_files', f); });
     if (snapshotBlob) fd.append('snapshot', snapshotBlob, 'snapshot.jpg');
-    $('enrol-msgs').textContent = "Enrolling…";
+    $('enrol-msgs').textContent = T('enrolling');
     fetch('/api/enrol', {method: 'POST', body: fd})
       .then(function(resp){ return resp.json(); })
       .then(function(r){
         $('enrol-msgs').textContent = r.messages.join("\n");
-        $('enrolled-ids').textContent = r.enrolled_ids.length ? r.enrolled_ids.join(", ") : "(empty)";
+        $('enrolled-ids').textContent = r.enrolled_ids.length ? r.enrolled_ids.join(", ") : T('empty');
       })
-      .catch(function(){ $('enrol-msgs').textContent = "❌ Enrol failed: could not reach the server."; });
+      .catch(function(){ $('enrol-msgs').textContent = T('enrolreach'); });
   });
   $('btndelete').addEventListener('click', function(){
+    deleteUsed = true;
     fetch('/api/delete', {method: 'POST', headers: {'Content-Type': 'application/json'},
                           body: JSON.stringify({uid: $('delete-uid').value})})
       .then(function(resp){ return resp.json(); })
       .then(function(r){
         $('delete-msg').textContent = r.message;
-        $('enrolled-ids').textContent = r.enrolled_ids.length ? r.enrolled_ids.join(", ") : "(empty)";
+        $('enrolled-ids').textContent = r.enrolled_ids.length ? r.enrolled_ids.join(", ") : T('empty');
         renderLog(r.log);
       })
-      .catch(function(){ $('delete-msg').textContent = "Delete failed: could not reach the server."; });
+      .catch(function(){ $('delete-msg').textContent = T('deletereach'); });
   });
   fetch('/api/state').then(function(resp){ return resp.json(); }).then(function(s){
-    $('enrolled-ids').textContent = s.enrolled_ids.length ? s.enrolled_ids.join(", ") : "(empty)";
+    $('enrolled-ids').textContent = s.enrolled_ids.length ? s.enrolled_ids.join(", ") : T('empty');
     renderCounters(s.counters); renderLog(s.log);
   }).catch(function(){});
+  applyLang();
   startCamera();
 })();
 </script>
