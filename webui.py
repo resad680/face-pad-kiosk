@@ -871,7 +871,7 @@ window.__kioskPlay = function (evt, enabled) {
       analysing: "Analysing face…",
       capturebtn: "📷&nbsp; Capture", stopbtn: "■&nbsp; Stop", startbtn: "▶&nbsp; Start", clearbtn: "🗑&nbsp; Clear",
       goenrol: "＋ Enrol new person", godelete: "🗑 Delete my data",
-      cam_starting: "Starting camera…", cam_on: "Camera ON · 640×480", cam_off: "Camera OFF",
+      cam_starting: "Starting camera…", cam_on: "Camera ON", cam_off: "Camera OFF",
       cam_blocked: "Camera blocked — allow camera access and reload",
       cam_unavailable: "Camera not available in this browser",
       lowlight: "💡 Low light — put a light in front of your face",
@@ -920,7 +920,7 @@ window.__kioskPlay = function (evt, enabled) {
       analysing: "মুখ বিশ্লেষণ চলছে…",
       capturebtn: "📷&nbsp; ক্যাপচার", stopbtn: "■&nbsp; বন্ধ", startbtn: "▶&nbsp; চালু", clearbtn: "🗑&nbsp; মুছুন",
       goenrol: "＋ নতুন ব্যক্তি নথিভুক্ত করুন", godelete: "🗑 আমার ডেটা মুছুন",
-      cam_starting: "ক্যামেরা চালু হচ্ছে…", cam_on: "ক্যামেরা চালু · 640×480", cam_off: "ক্যামেরা বন্ধ",
+      cam_starting: "ক্যামেরা চালু হচ্ছে…", cam_on: "ক্যামেরা চালু", cam_off: "ক্যামেরা বন্ধ",
       cam_blocked: "ক্যামেরা ব্লক — ক্যামেরার অনুমতি দিয়ে আবার লোড করুন",
       cam_unavailable: "এই ব্রাউজারে ক্যামেরা পাওয়া যায়নি",
       lowlight: "💡 আলো কম — মুখের সামনে আলো রাখুন",
@@ -973,7 +973,13 @@ window.__kioskPlay = function (evt, enabled) {
   function setCamState(key){
     camStateKey = key;
     var el = $('camstate');
-    el.innerHTML = (key === 'on' || key === 'starting') ? ('<i></i>' + T('cam_' + key)) : T('cam_' + key);
+    var txt = T('cam_' + key);
+    /* Show the REAL stream size once known - phone cameras stream
+       portrait (e.g. 720x1280), so a hard-coded 640x480 label is wrong. */
+    if (key === 'on' && video.videoWidth && video.videoHeight) {
+      txt += ' · ' + video.videoWidth + '×' + video.videoHeight;
+    }
+    el.innerHTML = (key === 'on' || key === 'starting') ? ('<i></i>' + txt) : txt;
     el.className = (key === 'on' || key === 'starting') ? 'camon' : 'camoff';
   }
   function applyLang(){
@@ -1085,9 +1091,23 @@ window.__kioskPlay = function (evt, enabled) {
       window.__kioskPlay(r.sound, soundOn);
     }
   }
+  /* FIX 5: capture frames at the stream's NATIVE size. Phone cameras
+     stream PORTRAIT (e.g. 720x1280); forcing every frame into a 640x480
+     landscape canvas severely squashed the face, and the PAD CNN scored
+     the distorted live face as an attack (~1.00, 13/13 spoof rejects on
+     the phone) while the same person passed on the laptop's native
+     640x480 webcam. Native capture (width capped at 960 so tunnel
+     uploads stay sane) keeps the face undistorted on every device. */
+  function sizeCaptureCanvas(){
+    var vw = video.videoWidth || 640, vh = video.videoHeight || 480;
+    var s = (vw > 960) ? (960 / vw) : 1;
+    canvas.width = Math.max(1, Math.round(vw * s));
+    canvas.height = Math.max(1, Math.round(vh * s));
+  }
   function captureDataURL(){
-    if (!camOn || video.readyState < 2) return null;
-    ctx2d.drawImage(video, 0, 0, 640, 480);
+    if (!camOn || video.readyState < 2 || !video.videoWidth) return null;
+    sizeCaptureCanvas();
+    ctx2d.drawImage(video, 0, 0, canvas.width, canvas.height);
     return canvas.toDataURL('image/jpeg', 0.95);
   }
   /* FIX 3: mean luminance of the frame currently on the capture canvas
@@ -1095,7 +1115,7 @@ window.__kioskPlay = function (evt, enabled) {
      never altered. */
   function frameBrightness(){
     try {
-      var d = ctx2d.getImageData(0, 0, 640, 480).data, sum = 0, n = 0;
+      var d = ctx2d.getImageData(0, 0, canvas.width, canvas.height).data, sum = 0, n = 0;
       for (var i = 0; i < d.length; i += 64) { sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; n++; }
       return n ? (sum / n) : 255;
     } catch (e) { return 255; }
@@ -1133,9 +1153,21 @@ window.__kioskPlay = function (evt, enabled) {
     if (timer) { clearInterval(timer); timer = null; }
     if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
     video.srcObject = null;
+    $('camwrap').style.aspectRatio = '';
     setCamState('off');
     $('btnstop').innerHTML = T('startbtn');
   }
+  /* FIX 5 (display): make the camera panel follow the stream's aspect
+     ratio, so a portrait phone stream is no longer squashed into the
+     4/3 box. The video keeps object-fit: fill, so with matching aspect
+     there is no distortion and the relative-% face overlay (positioned
+     against #camwrap) still maps 1:1 onto the picture. */
+  video.addEventListener('loadedmetadata', function(){
+    if (video.videoWidth && video.videoHeight) {
+      $('camwrap').style.aspectRatio = video.videoWidth + ' / ' + video.videoHeight;
+      if (camOn) setCamState('on');
+    }
+  });
   $('btnstop').addEventListener('click', function(){ camOn ? stopCamera() : startCamera(); });
   $('btncapture').addEventListener('click', function(){ sendFrame(); });
   $('btnclear').addEventListener('click', function(){
@@ -1160,7 +1192,8 @@ window.__kioskPlay = function (evt, enabled) {
   $('godelete').addEventListener('click', function(){ $('deletepanel').scrollIntoView({behavior: 'smooth'}); });
   $('btnsnap').addEventListener('click', function(){
     if (!camOn || video.readyState < 2) { $('snapnote').textContent = T('camnotrun'); return; }
-    ctx2d.drawImage(video, 0, 0, 640, 480);
+    sizeCaptureCanvas();
+    ctx2d.drawImage(video, 0, 0, canvas.width, canvas.height);
     canvas.toBlob(function(b){
       snapshotBlob = b;
       $('snapnote').textContent = b ? T('snapok') : T('snapfail');
