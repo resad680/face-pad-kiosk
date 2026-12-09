@@ -1137,7 +1137,7 @@ window.__kioskPlay = function (evt, enabled) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       setCamState('unavailable'); return;
     }
-    navigator.mediaDevices.getUserMedia({video: {width: 640, height: 480}, audio: false})
+    navigator.mediaDevices.getUserMedia({video: {width: {ideal: 1280}, height: {ideal: 720}}, audio: false})
       .then(function(st){
         stream = st; video.srcObject = st; camOn = true;
         setCamState('on');
