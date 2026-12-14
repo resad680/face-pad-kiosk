@@ -88,6 +88,18 @@ v1 models/results are kept in `models/pad_v1/` and `results_v1/`; `results/pad_v
 Because the change was motivated by v1 *test* errors, report v1 as the pre-registered result and v2 as a
 documented follow-up (C8).
 
+**Liveness v3 (after v2 analysis; result pending).** v2 still missed PC-screen replays (CNN-only worst-type
+APCER 25.78%, fused 40.54%), and live webcam faces in low light were rejected because CNN scores were
+saturated near 0/1 (validation threshold 0.000382). v3 (`PAD_VERSION = 'v3'`; run with v2's output as input)
+keeps the *same* split files and adds on top of v2: extra sampling weight for screen replay
+(`pad.cnn.type_weights`, pc ×3, A4 and upper-body mask ×1.5), webcam simulation on live **and** attack crops
+(`pad.cnn.webcam_aug`: low light, colour cast, low-res, noise, JPEG), label smoothing 0.05, and checkpoint
+selection by validation (worst-type APCER + BPCER)/2 (`pad.cnn.select_by: acer_iso`). The A3 main system is
+the deployed CNN (`pad.cues: [cnn]`); every fusion is still evaluated. CNN time is capped at 36 GPU-min
+(total liveness training v1+v2+v3 stays under 1.5 GPU-h). v2 is kept in `models/pad_v2/` and `results_v2/`;
+`results/pad_versions.md` compares versions. As with v2, v3 is a documented follow-up motivated by test
+errors, reported alongside v1 and v2 (C8). All new options default to off, so v1/v2 remain reproducible.
+
 ### Manual laptop + Kaggle split
 1. Kaggle notebook: clone repo, attach CelebA-Spoof, LCC-FASD and LFW datasets, then
    `python prepare.py --set paths.celeba_spoof_root=/kaggle/input/... paths.cache_dir=/kaggle/working/cache ...`,

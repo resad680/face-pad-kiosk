@@ -16,7 +16,8 @@ from fvpad.config import base_parser, load_config
 from fvpad.pad.classical import train_fft_lr, train_lbp_svm
 from fvpad.pad.features import feature_params, features_from_paths
 from fvpad.pad.fusion import all_combos, fit_fusion
-from fvpad.pad.metrics import choose_threshold, eer
+from fvpad.data.celeba_spoof import SPOOF_TYPES
+from fvpad.pad.metrics import choose_threshold, eer, pad_metrics
 from fvpad.pad.scorer import PadScorer, available_cues, pad_dir
 from fvpad.utils import ensure_dir, resolve_device, save_json, seed_everything, verify_hashes
 
@@ -61,7 +62,7 @@ def stage_cnn(cfg, tr, va):
         tr = pd.concat([tr, ex], ignore_index=True)
         print(f"CNN training set: {len(tr)} images (incl. {len(ex)} extra)")
     train_cnn(cfg, tr["path"].tolist(), tr["label"].values, va["path"].tolist(), va["label"].values, device,
-              train_types=tr["type"].values)
+              train_types=tr["type"].values, val_types=va["type"].values)
 
 
 def stage_fusion(cfg, va):
@@ -73,22 +74,29 @@ def stage_fusion(cfg, va):
     y, groups = va["label"].values, va["subject"].values
     rule, tgt = cfg["pad"]["threshold_rule"], cfg["pad"]["bpcer_target"]
     thresholds, fusions, report = {}, {}, {}
+    types = va["type"].values
+
+    def per_type(scores, thr):                       # validation-only view of the ISO worst-type APCER
+        m = pad_metrics(scores, y, thr, types, SPOOF_TYPES)
+        return {"val_bpcer": m["bpcer"], "val_apcer_max_pai": m["apcer_max_pai"],
+                "val_apcer_per_type": {k: v["apcer"] for k, v in m["apcer_per_type"].items()}}
+
     for c in cues:
         thresholds[c] = choose_threshold(S[c], y, rule, tgt)
-        report[c] = {"val_eer": eer(S[c], y)[0]}
+        report[c] = {"val_eer": eer(S[c], y)[0], **per_type(S[c], thresholds[c])}
     for combo in all_combos(cues):
         X = np.stack([S[p] for p in combo.split("+")], axis=1)
         model, oof = fit_fusion(X, y, groups, cfg["seed"])
         fusions[combo] = model
         thresholds[combo] = choose_threshold(oof, y, rule, tgt)
-        report[combo] = {"val_eer_oof": eer(oof, y)[0],
+        report[combo] = {"val_eer_oof": eer(oof, y)[0], **per_type(oof, thresholds[combo]),
                          "weights": model[-1].coef_.ravel().tolist()}
     joblib.dump(fusions, pad_dir(cfg) / "fusion.joblib")
     save_json(pad_dir(cfg) / "thresholds.json", thresholds)
     save_json(Path(cfg["paths"]["results_dir"]) / "pad_validation.json",
               {"rule": rule, "thresholds": thresholds, "report": report})
     for k, v in report.items():
-        print(k, v)
+        print(k, {q: (round(x, 4) if isinstance(x, float) else x) for q, x in v.items() if q != "val_apcer_per_type"})
 
 
 def main():

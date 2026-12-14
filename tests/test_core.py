@@ -154,3 +154,16 @@ def test_celeba_extra_and_balancing(tmp_path):
     w = type_balanced_weights(labels, types)
     assert abs(w[labels == 0].sum() - 0.5) < 1e-9
     assert abs(w[types == 1].sum() - 0.25) < 1e-9 and abs(w[types == 2].sum() - 0.25) < 1e-9
+
+
+def test_type_weights_v3():
+    """v3: per-type sampling weights; an empty dict must equal the v2 equal-type balancing."""
+    import pytest
+    pytest.importorskip("torch")
+    from fvpad.pad.cnn import type_balanced_weights
+    labels = np.r_[np.zeros(40), np.ones(60)]
+    types = np.r_[np.zeros(40), np.full(30, 1), np.full(30, 7)]       # 1 = photo, 7 = pc
+    assert np.allclose(type_balanced_weights(labels, types), type_balanced_weights(labels, types, {}))
+    w = type_balanced_weights(labels, types, {"pc": 3.0})
+    assert abs(w.sum() - 1) < 1e-9 and abs(w[labels == 0].sum() - 0.5) < 1e-9
+    assert abs(w[types == 7].sum() / w[types == 1].sum() - 3.0) < 1e-9

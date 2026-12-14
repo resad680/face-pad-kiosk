@@ -83,6 +83,10 @@ pad:
     amp: true
     balance_types: false           # v2: sample every spoof type equally often (live = half of each batch)
     tta_flip: false                # v2: average the score of the crop and its mirror image
+    type_weights: {}               # v3: extra sampling weight per spoof type (with balance_types), e.g. {pc: 3.0}
+    webcam_aug: 0.0                # v3: probability of webcam simulation (dark, noise, low-res, colour cast, JPEG) on live AND attack crops
+    label_smoothing: 0.0           # v3: soft targets, keeps attack scores away from 0/1 (stabler kiosk threshold)
+    select_by: eer                 # eer | acer_iso: checkpoint chosen on validation (acer_iso = (worst-type APCER + BPCER)/2)
 
 latency:
   n_runs: 200
